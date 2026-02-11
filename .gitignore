@@ -1,11 +1,101 @@
-# Excluir programas y herramientas pesadas
+######################################
+# EXCLUSIÓN DE PROGRAMAS Y HERRAMIENTAS PESADAS
+######################################
+
 sqldeveloper/
 jdk/
 netbeans/
+node/
+npm/
+pnpm/
+python/
+java/
+go/
+gradle/
+maven/
+composer/
+vendor/
+bin/
+out/
+build/
+dist/
+
+######################################
+# EXCLUIR NODE_MODULES (tu mayor problema)
+######################################
+
+node_modules/
+Repositoriocatalogodeservicios/catalogoservicios/node_modules/
+**/node_modules/
+
+######################################
+# EXCLUIR ARCHIVOS PESADOS (BINARIOS)
+######################################
+
 *.exe
 *.dll
 *.jar
 *.plb
 *.zip
 *.rar
+*.7z
 *.iso
+*.img
+*.msi
+*.apk
+*.bin
+*.dmg
+*.deb
+*.rpm
+
+######################################
+# EXCLUIR ARCHIVOS DE VIDEO / AUDIO (muy pesados)
+######################################
+
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.wav
+*.mp3
+
+######################################
+# EXCLUIR OTROS ARCHIVOS QUE NO VAN EN GIT
+######################################
+
+*.log
+*.tmp
+*.cache
+*.bak
+*.old
+*.DS_Store
+Thumbs.db
+
+######################################
+# EXCLUIR CONFIGURACIONES Y ENTORNOS
+######################################
+
+.env
+.env.*
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+######################################
+# EXCLUIR ARCHIVOS TEMPORALES DE EDITORES
+######################################
+
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+######################################
+# EXCLUIR SALIDAS DE COMPILACIÓN
+######################################
+
+coverage/
+.eslintcache
+.husky/
