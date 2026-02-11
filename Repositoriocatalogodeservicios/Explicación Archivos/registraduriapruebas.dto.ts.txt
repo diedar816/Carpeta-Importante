@@ -1,0 +1,44 @@
+registraduriapruebas.dto.ts
+
+Aquí tienes una explicación detallada del código que compartiste:
+
+
+
+
+TypeScript
+// DTO (Data Transfer Object) utilizado para enviar datos al servicio de pruebas de la Registraduría
+export class RegistraduriapruebasDto {
+  
+  // Token de autenticación para acceder al servicio externo de pruebas
+  token: string;
+
+  // Arreglo de cédulas que se desean consultar en el entorno de pruebas
+  cedulas: string[];
+}
+
+¿Qué hace este código?
+Este código define una clase llamada RegistraduriapruebasDto, que se usa como DTO (Data Transfer Object) en NestJS. Su propósito es estructurar y tipar los datos que se enviarán al servicio de pruebas de la Registraduría.
+
+Explicación de cada parte:
+1. export class RegistraduriapruebasDto
+Declara una clase pública que puede ser importada en otros archivos.
+El sufijo Dto indica que es un objeto de transferencia de datos.
+Se usa comúnmente en NestJS para validar y tipar los datos que llegan en una petición HTTP (@Body() en un controlador).
+2. token: string
+Representa el token de autenticación necesario para acceder al servicio externo.
+Es de tipo string, lo que significa que debe ser una cadena de texto.
+Este token probablemente se incluye en el encabezado o cuerpo de la solicitud al servicio de la Registraduría.
+3. cedulas: string[]
+Es un arreglo de cadenas (string[]), donde cada elemento representa una cédula que se desea consultar.
+Este campo permite enviar múltiples cédulas en una sola solicitud, lo cual es útil para consultas masivas en el entorno de pruebas.
+¿Cómo se usa en NestJS?
+En un controlador, podrías usar este DTO así:
+
+TypeScript
+@Post('consultar')
+async consultarCedulas(@Body() dto: RegistraduriapruebasDto) {
+  return this.registraduriaService.consultar(dto);
+}
+
+Y en el servicio, podrías acceder a dto.token y dto.cedulas para construir la solicitud al servicio externo.
+

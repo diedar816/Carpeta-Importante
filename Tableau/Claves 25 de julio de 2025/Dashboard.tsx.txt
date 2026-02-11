@@ -1,0 +1,1721 @@
+Dashboard.tsx
+
+// src/components/Dashboard.tsx
+import { useState, useEffect, useRef, useMemo } from 'react';
+import DatePicker from 'react-datepicker';
+import "react-datepicker/dist/react-datepicker.css";
+import "../components/DatePicker.css";
+import KpiCard from './KpiCard';
+import BarChart from './BarChart';
+import RecordTable from './RecordTable';
+import BienesTable from './BienesTable';
+import type { Record, Bien, KpiData, ResponsableConFecha, RegistroPorTipoBienConFecha, RegistroPorPersonaConFecha, VisitaRegistrada, FaltanteRegistrado, SobranteRegistrado, BienRegistrado, DatoConsultaDefinitiva, DatoConsultaDefinitivaMejorado, BienFiltrado } from '../types';
+import TopFuncionariosTable from './TopFuncionariosTable'; // Asegúrate de la ruta correcta
+import { Chart as ChartJS, BarElement, CategoryScale, LinearScale, Tooltip, Legend, ChartOptions, ChartData } from 'chart.js';
+
+
+
+
+interface TotalesPorDependenciaFecha {
+  NOM_DEPENDENCIA: string | null;
+  FEC_REVISTA: string | null;
+  TOTAL_PERSONAS_VALIDAS_POR_FECHA: number | null;
+  TOTAL_POR_DEPENDENCIA: number | null;  // Puedes incluirlo si usas totales agregados
+}
+
+
+type DashboardProps = {
+  darkMode: boolean;
+  kpiData?: KpiData;
+  updateKpis?: (newData: Partial<KpiData>) => void;
+};
+
+
+// Función para normalizar fecha
+function normalizeDate(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+// Usa esta solo para filtros y comparaciones
+function normalizeDateToTimestamp(date: Date): number {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+//Función utilitaria para filtrar funcionarios únicos con >= 100 bienes
+function obtenerFuncionariosConMasDe100Bienes(data: DatoConsultaDefinitivaMejorado[]) {
+  const mapUnicos = new Map<string, DatoConsultaDefinitivaMejorado>();
+
+  data.forEach(item => {
+    if (item.NUM_CEDULA !== null) {
+      const key = item.NUM_CEDULA.toString();
+      if (!mapUnicos.has(key)) {
+        mapUnicos.set(key, item);
+      }
+    }
+  });
+
+  return Array.from(mapUnicos.values()).filter(
+    item => (item.CANTIDAD_DE_BIENES_FUNCIONARIO ?? 0) >= 100
+  );
+}
+
+// 🔄 Obtener responsables únicos (1 por funcionario), ordenados por cantidad y nombre
+function obtenerResponsablesUnicosOrdenados(data: DatoConsultaDefinitivaMejorado[]) {
+  const mapUnicos = new Map<string, DatoConsultaDefinitivaMejorado>();
+
+  data.forEach(item => {
+    if (item.NUM_CEDULA !== null) {
+      const key = item.NUM_CEDULA.toString();
+      if (!mapUnicos.has(key)) {
+        mapUnicos.set(key, item);
+      }
+    }
+  });
+
+  return Array.from(mapUnicos.values()).sort((a, b) => {
+    const cantidadA = a.CANTIDAD_DE_BIENES_FUNCIONARIO ?? 0;
+    const cantidadB = b.CANTIDAD_DE_BIENES_FUNCIONARIO ?? 0;
+
+    if (cantidadB !== cantidadA) {
+      return cantidadB - cantidadA; // Mayor a menor
+    }
+
+    const nombreA = (a.NOMB_RESPONSABLE ?? '').toLowerCase();
+    const nombreB = (b.NOMB_RESPONSABLE ?? '').toLowerCase();
+    return nombreA.localeCompare(nombreB); // Orden alfabético
+  });
+}
+
+
+/**
+ * GUÍA DE CÓDIGO OBSOLETO - NO ELIMINAR TODAVÍA
+ * 
+ * Las siguientes secciones del código están obsoletas pero se mantienen temporalmente:
+ * 
+ * 1. Estados antiguos (líneas ~100-120):
+ * - visitasData, faltantesData, sobrantesData, bienesData
+ * - Relacionados con el cálculo antiguo de KPIs
+ * 
+ * 2. Gráficas comentadas (después de línea 1533):
+ * - BarChart antiguo de tipo novedad
+ * - BarChart antiguo de dependencias
+ * - Sus variables y estados relacionados
+ * 
+ * 3. useEffect antiguos:
+ * - Cálculo de KPIs antiguos con visitasFiltradas
+ * - Fetch de datos antiguos
+ * 
+ * IMPORTANTE: No eliminar nada hasta confirmar que la nueva implementación
+ * funciona correctamente y las pruebas son exitosas.
+ */
+
+export default function Dashboard({ darkMode, kpiData, updateKpis }: DashboardProps) {
+  // Log al montar el componente (solo 1 vez)
+  useEffect(() => {
+    console.log("🌀 Componente Dashboard montado");
+  }, []);
+ 
+
+  // Datos crudos desde backend
+  const [visitasData, setVisitasData] = useState<VisitaRegistrada[]>([]);
+  const [faltantesData, setFaltantesData] = useState<FaltanteRegistrado[]>([]);
+  const [sobrantesData, setSobrantesData] = useState<SobranteRegistrado[]>([]);
+  const [bienesData, setBienesData] = useState<BienRegistrado[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+
+  // Estado para KPIs filtrados por rango de fechas
+  const [kpisFiltrados, setKpisFiltrados] = useState<KpiData>({
+    revistas: 0,
+    noRegistrados: 12, // igual hardcodeado
+    faltantes: 0,
+    sobrantes: 0,
+    bienes: 0,
+  });
+
+  const [startDate, setStartDate] = useState<Date | null>(new Date('2024-05-01'));
+  const [endDate, setEndDate] = useState<Date | null>(new Date('2025-05-20'));
+
+
+  
+
+  // Estado para datos dinámicos de personas válidas por seccional
+  const [datosSeccionales, setDatosSeccionales] = useState<
+    { NOM_SECCIONAL: string; TOTAL_PERSONAS_VALIDAS: number }[]
+  >([]);
+
+// Estado para almacenar datos dinámicos de totales de personas válidas por seccional y fecha
+const [totalesPersonasValidasPorSeccionalFecha, setTotalesPersonasValidasPorSeccionalFecha] = useState<
+  {
+    NOM_SECCIONAL: string | null;
+    FEC_REVISTA: Date | null;
+    TOTAL_PERSONAS_VALIDAS_POR_FECHA: number | null;
+    TOTAL_POR_SECCIONAL: number | null;
+  }[]
+>([]);
+
+
+  // --- Estado del Componente ---
+// Se define un estado llamado 'tipoDeNovedad' para almacenar los datos que vendrán de la API.
+// Usamos el hook 'useState' de React para esto.
+// Se especifica el tipo de dato esperado con TypeScript: un objeto con dos propiedades numéricas.
+// El valor inicial es un objeto con ceros, que sirve como valor por defecto mientras se cargan los datos reales.
+const [tipoDeNovedad, setTipoDeNovedad] = useState<{
+  BIENES_HURTO: number;
+  BIENES_PERDIDA: number;
+}>({
+  BIENES_HURTO: 0,
+  BIENES_PERDIDA: 0,
+});
+
+// Estado para almacenar los totales de bienes por estado (hurto/perdida) agrupados por fecha
+const [totalesHurtoPerdidaPorFecha, setTotalesHurtoPerdidaPorFecha] = useState<{
+  FEC_ULTIMA_REVISTA: string;
+  BIENES_HURTO: number;
+  BIENES_PERDIDA: number;
+} []
+>([]);
+
+
+/* CÓDIGO RELACIONADO CON ESTADO DE BIENES ANTIGUO - Se mantiene comentado para referencia
+// --- Estado del Componente ---
+// Se define un estado llamado 'totalBienesPorEstado' para almacenar los datos que vendrán de la API.
+// Se especifica el tipo de dato esperado: un objeto con el conteo de bienes por cada estado.
+// El valor inicial es un objeto con ceros, que sirve como valor por defecto mientras se cargan los datos reales.
+
+/* CÓDIGO RELACIONADO CON ESTADO DE BIENES ANTIGUO - Se mantiene comentado para referencia
+// Estado para almacenar los totales de bienes por estado (bueno/regular/malo) agrupados por fecha
+
+*/
+
+// Estado para datos dinámicos por Dependencias
+const [datosDependencias, setDatosDependencias] = useState<
+  { NOM_DEPENDENCIA: string; TOTAL_PERSONAS: number }[]
+>([]);
+
+// Estado para almacenar los responsables con más de 100 bienes
+
+const [datosMasdecien, setDatosMasdecien] = useState<
+  { NOMB_RESPONSABLE: string; TOTAL_BIENES: number }[]
+>([]);
+
+/* CÓDIGO RELACIONADO CON REGISTROS ANTIGUOS - Se mantiene comentado para referencia
+// Hook de estado para almacenar los datos del total de registros por tipo de bien.
+// Cada objeto del arreglo contiene:
+// - DESC_BIEN: descripción del bien
+// - TOTAL: cantidad total de registros únicos asociados a esa descripción
+
+// Estado para almacenar los datos de registros por persona
+// Cada elemento es un objeto con:
+// - NOMB_RESPONSABLE: nombre de la persona responsable
+// - CANTIDAD_BIENES_REGISTRADOS: cantidad de bienes registrados para esa persona
+
+*/
+// Datos completos con FEC_REVISTA (sin filtro)
+const [datosMasDeCienOriginales, setDatosMasDeCienOriginales] = useState<DatoConsultaDefinitivaMejorado[]>([]);
+
+
+// Datos filtrados por rango de fecha y filtros interactivos
+const [datosMasDeCienFiltrados, setDatosMasDeCienFiltrados] = useState<DatoConsultaDefinitivaMejorado[]>([]);
+
+
+// Parte A: Estado para los registros por tipo de bien con fecha de declaración
+const [datosBienesRaw, setDatosBienesRaw] = useState<any[]>([]);
+
+// Parte A: Estados para los datos originales y filtrados por responsable con fecha
+const [datosConsultaDefinitivaOriginales, setDatosConsultaDefinitivaOriginales] = useState<DatoConsultaDefinitivaMejorado[]>([]);
+const [datosConsultaDefinitivaFiltrados, setDatosConsultaDefinitivaFiltrados] = useState<DatoConsultaDefinitivaMejorado[]>([]);
+
+// Carga datos del backend una vez
+// Carga datos del backend una vez
+
+// Función para extraer arrays de posibles respuestas JSON
+function extraerArray<T>(obj: any): T[] {
+  if (Array.isArray(obj?.data)) {
+    console.log('extraerArray: usando obj.data array');
+    return obj.data;
+  } else if (Array.isArray(obj)) {
+    console.log('extraerArray: usando obj como array');
+    return obj;
+  } else {
+    console.warn('extraerArray: no se encontró array en obj ni obj.data, retorna vacío');
+    return [];
+  }
+}
+
+// useEffect 👍 recomendado para cargar datos
+useEffect(() => {
+  async function fetchData() {
+    try {
+      const [
+        visitasRes,
+        faltantesRes,
+        sobrantesRes,
+        bienesRes
+      ] = await Promise.all([
+        fetch('http://localhost:/api/oracle/visitas-registradas'),
+        fetch('http://localhost:3000/api/oracle/faltantes-registrados'),
+        fetch('http://localhost:3000/api/oracle/sobrantes-registrados'),
+        fetch('http://localhost:3000/api/oracle/bienes-registrados'),
+
+      ]);
+
+      // 📌 Validación de respuesta HTTP
+      if (!visitasRes.ok) throw new Error('Error visitasRes: ' + visitasRes.status);
+      if (!faltantesRes.ok) throw new Error('Error faltantesRes: ' + faltantesRes.status);
+      if (!sobrantesRes.ok) throw new Error('Error sobrantesRes: ' + sobrantesRes.status);
+      if (!bienesRes.ok) throw new Error('Error bienesRes: ' + bienesRes.status);
+
+      // 🔍 Obtener JSON completo
+      const visitasJson = await visitasRes.json();
+      const faltantesJson = await faltantesRes.json();
+      const sobrantesJson = await sobrantesRes.json();
+      const bienesJson = await bienesRes.json();
+
+      // 📡 Logs de inspección
+      console.log('👉 visitasJson completo:', visitasJson);
+      console.log('👉 faltantesJson completo:', faltantesJson);
+      console.log('👉 sobrantesJson completo:', sobrantesJson);
+      console.log('👉 bienesJson completo:', bienesJson);
+
+      // 🪝 Extraer arrays
+      const visitasDataToSet = extraerArray<VisitaRegistrada>(visitasJson);
+      const faltantesDataToSet = extraerArray<FaltanteRegistrado>(faltantesJson);
+      const sobrantesDataToSet = extraerArray<SobranteRegistrado>(sobrantesJson);
+      const bienesDataToSet = extraerArray<BienRegistrado>(bienesJson);
+
+      // 🧯 Logs de datos extraídos
+      console.log('👉 visitasDataToSet:', visitasDataToSet);
+      console.log('👉 faltantesDataToSet:', faltantesDataToSet);
+      console.log('👉 sobrantesDataToSet:', sobrantesDataToSet);
+      console.log('👉 bienesDataToSet:', bienesDataToSet);
+
+      // 🔁 Setear estado con datos
+      setVisitasData(visitasDataToSet);
+      setFaltantesData(faltantesDataToSet);
+      setSobrantesData(sobrantesDataToSet);
+      setBienesData(bienesDataToSet);
+
+      console.log('✅ Datos seteados con éxito');
+    } catch (error) {
+      console.error('❌ Error fetching data:', error);
+    } finally {
+      setIsLoading(false); // ⛔ Solo aquí indicamos que terminó la carga
+    }
+  }
+
+  fetchData();
+}, []);
+
+// 📅 Función para filtrar por fechas (sin cambios)
+// 📅 Función robusta para filtrar por fechas (ajustada a zona horaria local)
+function filtrarPorFecha<T extends { FEC_REVISTA: string }>(
+  data: T[],
+  start: Date,
+  end: Date
+): T[] {
+  // Función para normalizar fecha a inicio de día en UTC (sin hora)
+  const normalizeDate = (date: Date) =>
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+
+  // Normalizar fechas límite
+  const fechaInicio = normalizeDate(start);
+  const fechaFin = normalizeDate(end);
+
+  console.log('🟢 Rango de fechas normalizado (UTC):', new Date(fechaInicio), 'a', new Date(fechaFin));
+
+  // Filtrar datos
+  const filtrados = data.filter(item => {
+    const fechaItemDate = new Date(item.FEC_REVISTA);
+    const fechaItemNormalized = normalizeDate(fechaItemDate);
+
+    const inRange = fechaItemNormalized >= fechaInicio && fechaItemNormalized <= fechaFin;
+
+    if (!inRange) {
+      console.log(`❌ Fecha ${item.FEC_REVISTA} fuera del rango`);
+    } else {
+      //console.log(`✅ Fecha ${item.FEC_REVISTA} dentro del rango`);
+    }
+
+    return inRange;
+  });
+
+  console.log('✅ Data filtrada:', filtrados.length);
+  return filtrados;
+}
+
+// useEffect para calcular KPIs
+useEffect(() => {
+  if (isLoading) {
+    console.log('⏳ Cargando datos... (aquí se detiene hasta que isLoading sea false)');
+    return; // ⛔ Aquí sale primero porque isLoading estaba true
+  }
+
+  console.log('🔄 useEffect de KPIs disparado'); // ✅ Este log sí entra después de isLoading=false
+  console.log('👀 visitasData:', visitasData);
+  console.log('👀 faltantesData:', faltantesData);
+  console.log('👀 sobrantesData:', sobrantesData);
+  console.log('👀 bienesData:', bienesData);
+
+  if (!startDate || !endDate) {
+    console.warn('⚠️ startDate o endDate no definidos:', { startDate, endDate });
+    setKpisFiltrados({ revistas:0, noRegistrados:12, faltantes:0, sobrantes:0, bienes:0 });
+    return;
+  }
+
+  const tieneDatos = 
+    visitasData.length > 0 ||
+    faltantesData.length > 0 ||
+    sobrantesData.length > 0 ||
+    bienesData.length > 0;
+
+  if (!tieneDatos) {
+    console.log('⚠️ Datos vacíos. No se calculan KPIs aún.'); // 🚫 Aquí sale si aún no hay datos en arrays
+    return;
+  }
+
+  // 💡 Aquí ya hay datos y empezamos el filtrado y cálculo
+  const visitasFiltradas = filtrarPorFecha(visitasData, startDate, endDate);
+  const faltantesFiltradas = filtrarPorFecha(faltantesData, startDate, endDate);
+  const sobrantesFiltradas = filtrarPorFecha(sobrantesData, startDate, endDate);
+  const bienesFiltradas = filtrarPorFecha(bienesData, startDate, endDate);
+
+  const kpis = {
+    revistas: new Set(visitasFiltradas.map(v => v.NUM_CEDULA)).size,
+    noRegistrados: 12, // 🔧 Coloca aquí tu lógica real
+    faltantes: new Set(faltantesFiltradas.map(f => f.PLACA)).size,
+    sobrantes: new Set(sobrantesFiltradas.map(s => s.PLACA)).size,
+    bienes: new Set(bienesFiltradas.map(b => b.PLACA)).size,
+  };
+
+  console.log('📊 KPIs calculados:', kpis);
+  setKpisFiltrados(kpis);
+}, [
+  isLoading,
+  visitasData,
+  faltantesData,
+  sobrantesData,
+  bienesData,
+  startDate,
+  endDate
+]);
+
+
+  // ✅ CORREGIDO: Función para obtener datos de personas válidas
+  async function fetchPersonasValidas() {
+    try {
+      const response = await fetch('http://localhost:3000/api/oracle/personas-validas-por-seccional');
+      const data = await response.json();
+      if (data.success) {
+        return data.data; // ✅ Aquí estaba el error
+      } else {
+        console.error('Error al obtener datos:', data.error);
+        return [];
+      }
+    } catch (error) {
+      console.error('Error en fetch:', error);
+      return [];
+    }
+  }
+
+// ✅ CORREGIDO: Validación defensiva para evitar crash
+  useEffect(() => {
+    fetchPersonasValidas().then(datos => {
+      if (Array.isArray(datos)) {
+        setDatosSeccionales(datos);
+      } else {
+        setDatosSeccionales([]);
+      }
+    });
+  }, []);
+ 
+  // --- Efecto Secundario para Cargar Datos ---
+// Usamos el hook 'useEffect' para ejecutar código cuando el componente se "monta" (se muestra por primera vez).
+// El array vacío `[]` como segundo argumento asegura que este código se ejecute solo una vez, evitando llamadas infinitas a la API.
+useEffect(() => {
+  // Llama a la función encargada de obtener los datos desde el servidor.
+  fetchTipoDeNovedad();
+}, []);
+
+// --- Función Asíncrona para la Petición a la API ---
+// Esta función 'async' se encarga de comunicarse con el servidor para obtener los datos.
+async function fetchTipoDeNovedad() {
+  try {
+    // 1. REALIZAR LA PETICIÓN: Se hace una petición HTTP GET al endpoint especificado.
+    // 'await' pausa la ejecución hasta que la promesa de 'fetch' se resuelva.
+    const response = await fetch('http://localhost:3000/api/oracle/tipo-de-novedad');
+    
+    // 2. PARSEAR LA RESPUESTA: Se convierte la respuesta del servidor de formato JSON a un objeto JavaScript.
+    const data = await response.json();
+
+    // 3. VALIDAR LOS DATOS: Antes de usar los datos, se comprueba que la respuesta sea exitosa
+    // y que contenga un array con al menos un elemento. Esto previene errores.
+    if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+      // 4. ACTUALIZAR EL ESTADO: Si los datos son válidos, se actualiza el estado 'tipoDeNovedad'
+      // con el primer elemento del array recibido. Esto provocará que el componente se vuelva a renderizar y muestre los nuevos datos.
+      setTipoDeNovedad(data.data[0]);
+    } else {
+      // Si la validación falla, se informa en la consola para facilitar la depuración.
+      console.error('La estructura de los datos recibidos no es la esperada:', data);
+    }
+  } catch (error) {
+    // 5. MANEJO DE ERRORES: Si ocurre cualquier error durante la petición (ej: red caída, URL incorrecta),
+    // se captura aquí y se muestra en la consola.
+    console.error('Error al realizar la petición fetch:', error);
+  }
+}
+
+
+// Función para fetch datos de dependencias
+async function fetchDependencias() {
+  try {
+    const response = await fetch('http://localhost:3000/api/oracle/personas-validas-por-dependencia');
+    const data = await response.json();
+    if (data.success && Array.isArray(data.data)) {
+      setDatosDependencias(data.data);
+    } else {
+      console.error('Datos de dependencias inesperados:', data);
+      setDatosDependencias([]);
+    }
+  } catch (error) {
+    console.error('Error al obtener datos de dependencias:', error);
+    setDatosDependencias([]);
+  }
+}
+
+// Cargar datos al montar el componente
+useEffect(() => {
+  fetchDependencias();
+}, []);
+
+
+  // Función asincrónica para obtener los responsables con más de 100 bienes
+  async function fetchMasdecien() {
+    try {
+      // Llamada a la API (corregida la URL)
+      const response = await fetch(
+        'http://localhost:3000/api/oracle/responsables-mas-de-100-bienes'
+      );
+
+      const data = await response.json();
+
+      // Verificación de éxito y estructura esperada
+      if (data.success && Array.isArray(data.data)) {
+        setDatosMasdecien(data.data); // Se actualiza el estado con los datos recibidos
+      } else {
+        console.error('Datos de mas de cien inesperados:', data);
+        setDatosMasdecien([]); // Se limpia el estado en caso de error de estructura
+      }
+    } catch (error) {
+      console.error('Error al obtener datos de mas de cien:', error);
+      setDatosMasdecien([]); // Se limpia el estado en caso de error de red
+    }
+  }
+
+  // Efecto que se ejecuta una sola vez al montar el componente
+  useEffect(() => {
+    fetchMasdecien();
+  }, []);
+
+
+
+// ✅ Define la interfaz para tipado seguro
+interface TotalesPorSeccionalFecha {
+  NOM_SECCIONAL: string | null;
+  TOTAL_PERSONAS_VALIDAS_POR_FECHA: number;
+  FEC_REVISTA: string | Date | null;
+}
+
+
+// ✅ Función para fetch datos de totales por seccional y fecha
+async function fetchTotalesPersonasValidasPorSeccionalFecha() {
+  try {
+    const response = await fetch('http://localhost:3000/api/oracle/totales-personas-validas-por-seccional-fecha');
+    const data = await response.json();
+
+    if (data.success && Array.isArray(data.data)) {
+      const dataConFechas = data.data.map((item: TotalesPorSeccionalFecha) => ({
+        ...item,
+        FEC_REVISTA: item.FEC_REVISTA ? new Date(item.FEC_REVISTA) : null,
+      }));
+      setTotalesPersonasValidasPorSeccionalFecha(dataConFechas);
+    } else {
+      console.error('Datos inesperados:', data);
+      setTotalesPersonasValidasPorSeccionalFecha([]);
+    }
+  } catch (error) {
+    console.error('Error al obtener los totales por seccional:', error);
+    setTotalesPersonasValidasPorSeccionalFecha([]);
+  }
+}
+
+// ✅ Cargar datos al montar el componente
+useEffect(() => {
+  fetchTotalesPersonasValidasPorSeccionalFecha();
+}, []);
+
+
+const [seccionalSeleccionadaFecha, setSeccionalSeleccionadaFecha] = useState<string | null>(null);
+// ✅ Filtrado por fecha
+const datosFiltrados = useMemo(() => {
+  if (!startDate || !endDate) return [];
+
+  const inicio = normalizeDate(startDate);
+  const fin = normalizeDate(endDate);
+
+  return totalesPersonasValidasPorSeccionalFecha.filter(item => {
+    if (!item.FEC_REVISTA) return false;
+
+    const fechaRevista = normalizeDate(new Date(item.FEC_REVISTA));
+    const dentroDelRango = fechaRevista >= inicio && fechaRevista <= fin;
+
+    const coincideSeccional =
+      !seccionalSeleccionadaFecha || item.NOM_SECCIONAL === seccionalSeleccionadaFecha;
+
+    return dentroDelRango && coincideSeccional;
+  });
+}, [totalesPersonasValidasPorSeccionalFecha, startDate, endDate, seccionalSeleccionadaFecha]);
+
+// 
+
+// ✅ Agrupa, suma y ordena los datos originales (sin filtro)
+const {
+  seccionalesLabelsOrdenados,
+  seccionalesValuesOrdenados,
+  totalesPorSeccionalOriginal
+} = useMemo(() => {
+  const agrupado = {} as { [key: string]: number }; // <-- cast para evitar error
+
+  datosSeccionales.forEach(item => {
+    const seccional = item.NOM_SECCIONAL ?? 'Sin Seccional';
+    const total = Number(item.TOTAL_PERSONAS_VALIDAS) || 0;
+    agrupado[seccional] = (agrupado[seccional] || 0) + total;
+  });
+
+  const datosOrdenados = Object.entries(agrupado).sort(([, a], [, b]) => b - a);
+
+  return {
+    seccionalesLabelsOrdenados: datosOrdenados.map(([label]) => label),
+    seccionalesValuesOrdenados: datosOrdenados.map(([, value]) => value),
+    totalesPorSeccionalOriginal: agrupado,
+  };
+}, [datosSeccionales]);
+
+
+// Define estado para dependencias
+const [totalesPersonasValidasPorDependenciaFecha, setTotalesPersonasValidasPorDependenciaFecha] = useState<TotalesPorDependenciaFecha[]>([]);
+
+// Nueva función asincrónica para obtener responsables con más de 100 bienes (con FECHA_REVISTA)
+useEffect(() => {
+  async function fetchDatos() {
+    try {
+      const response = await fetch('http://localhost:3000/api/oracle/consulta-total-y-definitiva-mejorada');
+      const json = await response.json();
+
+      if (json.success && Array.isArray(json.data)) {
+        const datosNormalizados = json.data.map((item: any) => ({
+          ...item,
+          CANTIDAD_DE_BIENES_FUNCIONARIO: item.TOTAL_BIENES ?? item.CANTIDAD_DE_BIENES_FUNCIONARIO ?? 0,
+        }));
+
+        setDatosMasDeCienOriginales(datosNormalizados);
+      } else {
+        console.error('❌ Datos inválidos o incompletos:', json);
+        setDatosMasDeCienOriginales([]);
+      }
+    } catch (error) {
+      console.error('❌ Error fetching data:', error);
+      setDatosMasDeCienOriginales([]);
+    }
+  }
+
+  fetchDatos();
+}, []);
+
+
+// ✅ Parte C: Filtro reactivo por rango de fechas
+useEffect(() => {
+  if (!startDate || !endDate) {
+    setDatosMasDeCienFiltrados([]);
+    return;
+  }
+
+  const inicio = normalizeDateToTimestamp(startDate);
+  const fin = normalizeDateToTimestamp(endDate);
+
+  const filtrados = datosMasDeCienOriginales.filter((item) => {
+    if (!item.FEC_REVISTA) return false; // <-- 👈 Protección
+
+    const fechaItem = normalizeDateToTimestamp(new Date(item.FEC_REVISTA));
+    return fechaItem >= inicio && fechaItem <= fin;
+  });
+
+  setDatosMasDeCienFiltrados(filtrados);
+}, [startDate, endDate, datosMasDeCienOriginales]);
+
+
+// Parte B: Función para obtener datos y filtrar por fechas por registro de bien
+// Parte B: Función para obtener datos y filtrar por fechas
+
+async function fetchDatosBienes() {
+  try {
+    const response = await fetch('http://localhost:3000/api/oracle/consulta-total-y-definitiva-mejorada');
+    const data = await response.json();
+
+    if (data.success && Array.isArray(data.data)) {
+      setDatosBienesRaw(data.data);
+    } else {
+      console.error('Datos inesperados:', data);
+      setDatosBienesRaw([]);
+    }
+  } catch (error) {
+    console.error('Error al obtener datos:', error);
+    setDatosBienesRaw([]);
+  }
+}
+useEffect(() => {
+  fetchDatosBienes();
+}, []);
+
+// Parte B: Obtener datos de responsables con fecha y aplicar filtro por rango de fechas
+useEffect(() => {
+  async function fetchDatosConsultaTotalYDefinitiva() {
+    try {
+      const response = await fetch('http://localhost:3000/api/oracle/consulta-total-y-definitiva-mejorada');
+      const data = await response.json();
+
+      if (data.success && Array.isArray(data.data)) {
+        setDatosConsultaDefinitivaOriginales(data.data);
+      } else {
+        console.error('⚠️ Datos inesperados:', data);
+        setDatosConsultaDefinitivaOriginales([]);
+      }
+    } catch (error) {
+      console.error('❌ Error al obtener datos definitivos:', error);
+      setDatosConsultaDefinitivaOriginales([]);
+    }
+  }
+
+  fetchDatosConsultaTotalYDefinitiva();
+}, []);
+
+
+  const tituloEstilo = {
+    fontSize: '1.25rem',
+    fontWeight: '600',
+    marginBottom: '0.5rem',
+    color: darkMode ? '#fff' : '#000',
+  };
+
+  const tablaStyle = {
+    width: '100%',
+    borderCollapse: 'collapse' as const,
+  };
+
+  const thStyle = {
+    backgroundColor: '#888',
+    color: '#fff',
+    padding: '0.5rem',
+    border: `1px solid ${darkMode ? '#555' : '#ccc'}`,
+    textAlign: 'left' as const,
+  };
+
+  const tdStyle = {
+    padding: '0.5rem',
+    border: `1px solid ${darkMode ? '#555' : '#ccc'}`,
+  };
+
+  const tdCountStyle = {
+    ...tdStyle,
+    backgroundColor: 'green',
+    color: '#fff',
+  };
+
+  const datePickerContainerStyle = {
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '1rem',
+    marginBottom: '2rem',
+    padding: '1rem',
+    backgroundColor: darkMode ? '#333' : '#f5f5f5',
+    borderRadius: '8px',
+    color: darkMode ? '#fff' : '#000',
+  };
+
+const datepickerContainerRef = useRef<HTMLDivElement>(null);
+
+
+ const [tipoNovedadSeleccionado, setTipoNovedadSeleccionado] = useState<string | null>(null);
+ const [faltantesFiltrados, setFaltantesFiltrados] = useState<FaltanteRegistrado[]>([]);
+
+ const [novedadSeleccionadaFecha, setNovedadSeleccionadaFecha] = useState<string | null>(null);
+ const [faltantesPorFechaFiltrados, setFaltantesPorFechaFiltrados] = useState<FaltanteRegistrado[]>([]);
+
+ // 2️⃣ Restaurar filtros desde localStorage
+useEffect(() => {
+  const savedFilters = localStorage.getItem("filtrosDashboard");
+  if (savedFilters) {
+    const parsed = JSON.parse(savedFilters);
+    setSeccionalSeleccionadaFecha(parsed.seccional);
+    setDependenciaSeleccionadaFecha(parsed.dependencia);
+    setNovedadSeleccionadaFecha(parsed.novedad);
+    setEstadoSeleccionadoFecha(parsed.estado);
+    setBienSeleccionado(parsed.bien);
+  }
+}, []);
+
+ // Función toggle para seleccionar/deseleccionar la barra (renombrada para evitar conflictos)
+ const handleBarClickNovedad = (label: string) => {
+  setNovedadSeleccionadaFecha(prev => {
+    const nuevoValor = prev === label || label === '' ? null : label;
+    console.log('📌 Valor nuevo para novedadSeleccionadaFecha:', nuevoValor);
+    return nuevoValor;
+  });
+};
+
+
+const [estadoSeleccionadoFecha, setEstadoSeleccionadoFecha] = useState<string | null>(null);
+// Función toggle para seleccionar/deseleccionar la barra (renombrada para evitar conflictos)
+const handleBarClickEstado = (label: string) => {
+  setEstadoSeleccionadoFecha(prev => {
+    const nuevoValor = prev === label || label === '' ? null : label;
+    console.log('📌 Valor nuevo para estadoSeleccionadoFecha:', nuevoValor);
+    return nuevoValor;
+  });
+};
+
+const novedadContainerRef = useRef<HTMLDivElement>(null);
+const estadoContainerRef = useRef<HTMLDivElement>(null);
+
+// useEffect para detectar clic fuera y deseleccionar
+// ✅ Detectar clic fuera y resetear filtros
+const skipNextClickRef = useRef(true); // ✅ Fuera del useEffect
+
+useEffect(() => {
+  function handleClickOutside(event: MouseEvent) {
+    if (skipNextClickRef.current) {
+      skipNextClickRef.current = false;
+      return;
+    }
+
+    const target = event.target as Node;
+
+    const clickInsideAnyFilterOrDatepicker =
+      novedadContainerRef.current?.contains(target) ||
+      estadoContainerRef.current?.contains(target) ||
+      dependenciaContainerRef.current?.contains(target) ||
+      seccionalContainerRef.current?.contains(target) ||
+      bienContainerRef.current?.contains(target) ||
+      datepickerContainerRef.current?.contains(target);
+
+    if (!clickInsideAnyFilterOrDatepicker) {
+      setNovedadSeleccionadaFecha(null);
+      setEstadoSeleccionadoFecha(null);
+      setDependenciaSeleccionadaFecha(null);
+      setSeccionalSeleccionadaFecha(null);
+      setBienSeleccionado(null);
+    }
+  }
+
+  document.addEventListener('mousedown', handleClickOutside);
+  return () => {
+    document.removeEventListener('mousedown', handleClickOutside);
+  };
+}, []);
+
+
+const [dependenciaSeleccionadaFecha, setDependenciaSeleccionadaFecha] = useState<string | null>(null);
+
+const handleBarClickDependencia = (label: string) => {
+  setDependenciaSeleccionadaFecha(prev => {
+    const nuevoValor = prev === label || label === '' ? null : label;
+    console.log('📌 Valor nuevo para dependenciaSeleccionadaFecha:', nuevoValor);
+    return nuevoValor;
+  });
+};
+
+const dependenciaContainerRef = useRef<HTMLDivElement>(null);
+
+
+const handleBarClickSeccional = (label: string) => {
+  setSeccionalSeleccionadaFecha(prev => {
+    const nuevoValor = prev === label || label === '' ? null : label;
+    console.log('📌 Valor nuevo para seccionalSeleccionadaFecha:', nuevoValor);
+    return nuevoValor;
+  });
+};
+
+const seccionalContainerRef = useRef<HTMLDivElement>(null);
+
+const [bienSeleccionado, setBienSeleccionado] = useState<string | null>(null);
+
+const datosFiltradosDependencias = useMemo(() => {
+  if (!startDate || !endDate) return [];
+
+  const startStr = startDate.toISOString().slice(0,10);
+  const endStr = endDate.toISOString().slice(0,10);
+
+  return datosConsultaDefinitivaOriginales.filter(item => {
+    if (!item.FEC_REVISTA || !item.NOM_DEPENDENCIA) return false;
+    const fecha = item.FEC_REVISTA.slice(0,10);
+    if (fecha < startStr || fecha > endStr) return false;
+
+    if (seccionalSeleccionadaFecha && item.NOM_SECCIONAL !== seccionalSeleccionadaFecha) return false;
+    if (novedadSeleccionadaFecha && !item.NOM_FALTANTE?.includes(novedadSeleccionadaFecha)) return false;
+    if (estadoSeleccionadoFecha && item.DES_ESTADO !== estadoSeleccionadoFecha) return false;
+    if (bienSeleccionado && item.DESC_BIEN !== bienSeleccionado) return false;
+
+    return true;
+  });
+}, [
+  datosConsultaDefinitivaOriginales,
+  startDate, endDate,
+  seccionalSeleccionadaFecha,
+  novedadSeleccionadaFecha,
+  estadoSeleccionadoFecha,
+  bienSeleccionado
+]);
+
+const {
+  dependenciasLabelsFiltradas,
+  dependenciasValuesFiltradas,
+  totalesPorDependenciaFiltrado
+} = useMemo(() => {
+  const grouped: { [dep: string]: { [year: number]: Set<string> } } = {};
+
+  datosFiltradosDependencias.forEach(item => {
+    const dep = item.NOM_DEPENDENCIA!;
+    const cedula = item.NUM_CEDULA;
+    const fecha = item.FEC_REVISTA;
+    if (cedula && fecha) {
+      const year = new Date(fecha).getFullYear();
+      if (!grouped[dep]) {
+        grouped[dep] = {};
+      }
+      if (!grouped[dep][year]) {
+        grouped[dep][year] = new Set();
+      }
+      grouped[dep][year].add(cedula.toString()); // Convertir a string aquí
+    }
+  });
+
+  const sorted = Object.entries(grouped).map(([dep, years]) => {
+    const totalRevistas = Object.values(years).reduce((sum, set) => sum + set.size, 0);
+    return [dep, totalRevistas] as [string, number];
+  })
+  .sort(([, a], [, b]) => b - a);
+
+  return {
+    dependenciasLabelsFiltradas: sorted.map(([lbl]) => lbl),
+    dependenciasValuesFiltradas: sorted.map(([, v]) => v),
+    totalesPorDependenciaFiltrado: grouped
+  };
+}, [datosFiltradosDependencias]);
+
+const handleBienClick = (bien: Bien) => {
+  setBienSeleccionado(prev => {
+    const nuevo = prev === bien.tipo ? null : bien.tipo;
+    console.log('📌 Bien seleccionado desde tabla:', nuevo);
+    return nuevo;
+  });
+};
+
+const handleBarClickBien = (label: string) => {
+  setBienSeleccionado(prev => {
+    const nuevo = prev === label || label === '' ? null : label;
+    console.log('📌 Bien seleccionado desde barra:', nuevo);
+    return nuevo;
+  });
+};
+
+const bienContainerRef = useRef<HTMLDivElement>(null);
+
+//Aqui se inicia el filtro total interactivo y con fechas
+const [kpisConFiltros, setKpisConFiltros] = useState<KpiData>({
+  revistas: 0,
+  noRegistrados: 12,
+  faltantes: 0,
+  sobrantes: 0,
+  bienes: 0,
+});
+
+
+const [datosOriginales, setDatosOriginales] = useState<DatoConsultaDefinitivaMejorado[]>([]);
+
+// Aquí justo, debajo de los estados, pones el useEffect para debuggear filtros:
+useEffect(() => {
+  console.log('📊 Filtros actuales:', {
+    seccionalSeleccionadaFecha,
+    dependenciaSeleccionadaFecha,
+    novedadSeleccionadaFecha,
+    estadoSeleccionadoFecha,
+    bienSeleccionado,
+    startDate,
+    endDate,
+  });
+}, [
+  seccionalSeleccionadaFecha,
+  dependenciaSeleccionadaFecha,
+  novedadSeleccionadaFecha,
+  estadoSeleccionadoFecha,
+  bienSeleccionado,
+  startDate,
+  endDate,
+]);
+
+// 4️⃣ Guardar filtros en localStorage cada vez que cambien
+useEffect(() => {
+  localStorage.setItem(
+    "filtrosDashboard",
+    JSON.stringify({
+      seccional: seccionalSeleccionadaFecha,
+      dependencia: dependenciaSeleccionadaFecha,
+      novedad: novedadSeleccionadaFecha,
+      estado: estadoSeleccionadoFecha,
+      bien: bienSeleccionado,
+    })
+  );
+}, [
+  seccionalSeleccionadaFecha,
+  dependenciaSeleccionadaFecha,
+  novedadSeleccionadaFecha,
+  estadoSeleccionadoFecha,
+  bienSeleccionado,
+]);
+//Filtro interactivo para la tabla de bienes
+const datosRegistrosporbienFiltrados: BienFiltrado[] = useMemo(() => {
+  if (!startDate || !endDate) return [];
+
+  const startStr = startDate.toISOString().slice(0, 10);
+  const endStr = endDate.toISOString().slice(0, 10);
+
+  const bienesFiltrados = datosBienesRaw.filter(item => {
+    const fechaItem = item.FEC_REVISTA?.split('T')[0] || '';
+
+    const dentroDelRango =
+      fechaItem >= startStr && fechaItem <= endStr;
+
+    const coincideSeccional =
+      !seccionalSeleccionadaFecha || item.NOM_SECCIONAL === seccionalSeleccionadaFecha;
+
+    const coincideDependencia =
+      !dependenciaSeleccionadaFecha || item.NOM_DEPENDENCIA === dependenciaSeleccionadaFecha;
+
+    const coincideNovedad =
+      !novedadSeleccionadaFecha || item.NOM_FALTANTE?.includes(novedadSeleccionadaFecha);
+
+    const coincideEstado =
+      !estadoSeleccionadoFecha || item.DES_ESTADO === estadoSeleccionadoFecha;
+
+    const coincideBien =
+      !bienSeleccionado || item.DESC_BIEN === bienSeleccionado;
+
+    return (
+      dentroDelRango &&
+      coincideSeccional &&
+      coincideDependencia &&
+      coincideNovedad &&
+      coincideEstado &&
+      coincideBien
+    );
+  });
+
+  // Agrupación por tipo de bien
+  const cuentaPorBien: { [key: string]: number } = {};
+
+  const agrupado: { [key: string]: BienFiltrado } = bienesFiltrados.reduce((acc, item) => {
+    const clave = item.DESC_BIEN;
+
+    cuentaPorBien[clave] = (cuentaPorBien[clave] || 0) + 1;
+
+    if (!acc[clave]) {
+      acc[clave] = {
+        DESC_BIEN: clave,
+        CUENTA_DE_BIEN_POR_ITEM: cuentaPorBien[clave],
+      };
+    } else {
+      acc[clave].CUENTA_DE_BIEN_POR_ITEM = cuentaPorBien[clave];
+    }
+
+    return acc;
+  }, {});
+
+  return Object.values(agrupado);
+}, [
+  datosBienesRaw,
+  startDate,
+  endDate,
+  seccionalSeleccionadaFecha,
+  dependenciaSeleccionadaFecha,
+  novedadSeleccionadaFecha,
+  estadoSeleccionadoFecha,
+  bienSeleccionado,
+]);
+
+// Cargar datos originales al montar el componente
+useEffect(() => {
+  const fetchData = async () => {
+    try {
+      const response = await fetch('http://localhost:3000/api/oracle/consulta-total-y-definitiva-mejorada');
+      const result = await response.json();
+
+      if (result.success) {
+        // Quitar hora de la fecha
+        const datosSinHora = result.data.map((item: DatoConsultaDefinitivaMejorado) => ({
+          ...item,
+          FEC_REVISTA: item.FEC_REVISTA ? item.FEC_REVISTA.split('T')[0] : null,
+        }));
+
+        setDatosOriginales(datosSinHora);
+      }
+    } catch (err) {
+      console.error('Error al obtener datos:', err);
+    }
+  };
+
+  fetchData();
+}, []);
+
+
+const datosFiltradosConTodosLosFiltros = useMemo(() => {
+  if (!startDate || !endDate) {
+    // Si no hay fechas, filtrar solo por los filtros interactivos
+    return datosOriginales.filter((dato) => {
+      const coincideSeccional =
+        !seccionalSeleccionadaFecha || dato.NOM_SECCIONAL === seccionalSeleccionadaFecha;
+
+      const coincideDependencia =
+        !dependenciaSeleccionadaFecha || dato.NOM_DEPENDENCIA === dependenciaSeleccionadaFecha;
+
+      const coincideNovedad =
+        !novedadSeleccionadaFecha || dato.NOM_FALTANTE?.includes(novedadSeleccionadaFecha);
+
+      const coincideEstado =
+        !estadoSeleccionadoFecha || dato.DES_ESTADO === estadoSeleccionadoFecha;
+
+      const coincideBien =
+        !bienSeleccionado || dato.DESC_BIEN === bienSeleccionado;
+
+      return (
+        coincideSeccional &&
+        coincideDependencia &&
+        coincideNovedad &&
+        coincideEstado &&
+        coincideBien
+      );
+    });
+  }
+
+  // Convertir fechas a string 'yyyy-mm-dd' para comparar
+  const startStr = startDate.toISOString().slice(0, 10);
+  const endStr = endDate.toISOString().slice(0, 10);
+
+  return datosOriginales.filter((dato) => {
+    const coincideSeccional =
+      !seccionalSeleccionadaFecha || dato.NOM_SECCIONAL === seccionalSeleccionadaFecha;
+
+    const coincideDependencia =
+      !dependenciaSeleccionadaFecha || dato.NOM_DEPENDENCIA === dependenciaSeleccionadaFecha;
+
+    const coincideNovedad =
+      !novedadSeleccionadaFecha || dato.NOM_FALTANTE?.includes(novedadSeleccionadaFecha);
+
+    const coincideEstado =
+      !estadoSeleccionadoFecha || dato.DES_ESTADO === estadoSeleccionadoFecha;
+
+    const coincideBien =
+      !bienSeleccionado || dato.DESC_BIEN === bienSeleccionado;
+
+    // Fecha sin hora en formato yyyy-mm-dd (puede ser null)
+    const fechaDato = dato.FEC_REVISTA;
+
+    // Comprobar que la fecha esté dentro del rango
+    const fechaValida = fechaDato && fechaDato >= startStr && fechaDato <= endStr;
+
+    return (
+      coincideSeccional &&
+      coincideDependencia &&
+      coincideNovedad &&
+      coincideEstado &&
+      coincideBien &&
+      fechaValida
+    );
+  });
+}, [
+  datosOriginales,
+  seccionalSeleccionadaFecha,
+  dependenciaSeleccionadaFecha,
+  novedadSeleccionadaFecha,
+  estadoSeleccionadoFecha,
+  bienSeleccionado,
+  startDate,
+  endDate,
+]);
+
+//Filtro Interactivo con fecha y tota, para tipo de novedad
+const totalesPorNovedad = useMemo(() => {
+  if (!startDate || !endDate) return { HURTO: 0, PERDIDA: 0 };
+
+  const startStr = startDate.toISOString().slice(0, 10);
+  const endStr = endDate.toISOString().slice(0, 10);
+
+  const filtrados = datosConsultaDefinitivaOriginales.filter(dato => {
+    const coincideSeccional = !seccionalSeleccionadaFecha || dato.NOM_SECCIONAL === seccionalSeleccionadaFecha;
+    const coincideDependencia = !dependenciaSeleccionadaFecha || dato.NOM_DEPENDENCIA === dependenciaSeleccionadaFecha;
+    const coincideBien = !bienSeleccionado || dato.DESC_BIEN === bienSeleccionado;
+    const coincideEstado = !estadoSeleccionadoFecha || dato.DES_ESTADO === estadoSeleccionadoFecha;
+
+    const fechaValida = dato.FEC_REVISTA && dato.FEC_REVISTA >= startStr && dato.FEC_REVISTA <= endStr;
+
+    return (
+      coincideSeccional &&
+      coincideDependencia &&
+      coincideBien &&
+      coincideEstado &&
+      fechaValida
+    );
+  });
+
+  let hurto = 0;
+  let perdida = 0;
+
+  filtrados.forEach(d => {
+    if (d.NOM_FALTANTE?.includes("HURTO")) hurto++;
+    else if (d.NOM_FALTANTE?.includes("PERDIDA")) perdida++;
+  });
+
+  return { HURTO: hurto, PERDIDA: perdida };
+}, [
+  datosConsultaDefinitivaOriginales,
+  seccionalSeleccionadaFecha,
+  dependenciaSeleccionadaFecha,
+  bienSeleccionado,
+  estadoSeleccionadoFecha,
+  startDate,
+  endDate,
+]);
+
+const totalesPorEstadoBien = useMemo(() => {
+  if (!startDate || !endDate) return { BUENO: 0, REGULAR: 0, MALO: 0 };
+
+  const startStr = startDate.toISOString().slice(0, 10);
+  const endStr = endDate.toISOString().slice(0, 10);
+
+  const filtrados = datosConsultaDefinitivaOriginales.filter(dato => {
+    const coincideSeccional = !seccionalSeleccionadaFecha || dato.NOM_SECCIONAL === seccionalSeleccionadaFecha;
+    const coincideDependencia = !dependenciaSeleccionadaFecha || dato.NOM_DEPENDENCIA === dependenciaSeleccionadaFecha;
+    const coincideBien = !bienSeleccionado || dato.DESC_BIEN === bienSeleccionado;
+    const coincideNovedad = !novedadSeleccionadaFecha || dato.NOM_FALTANTE?.includes(novedadSeleccionadaFecha);
+
+    const fechaValida = dato.FEC_REVISTA && dato.FEC_REVISTA >= startStr && dato.FEC_REVISTA <= endStr;
+
+    return (
+      coincideSeccional &&
+      coincideDependencia &&
+      coincideBien &&
+      coincideNovedad &&
+      fechaValida
+    );
+  });
+
+  let bueno = 0;
+  let regular = 0;
+  let malo = 0;
+
+  filtrados.forEach(d => {
+    const estado = d.DES_ESTADO?.toUpperCase();
+    if (estado === "BUENO") bueno++;
+    else if (estado === "REGULAR") regular++;
+    else if (estado === "MALO") malo++;
+  });
+
+  return { BUENO: bueno, REGULAR: regular, MALO: malo };
+}, [
+  datosConsultaDefinitivaOriginales,
+  seccionalSeleccionadaFecha,
+  dependenciaSeleccionadaFecha,
+  bienSeleccionado,
+  novedadSeleccionadaFecha,
+  startDate,
+  endDate,
+]);
+
+ useEffect(() => {
+  // Contar cuántos registros de valores únicos tienen NUMERO_DE_REVISTA_PRESENTADA definido (no null/undefined)
+  const revistasUnicas = new Set(
+  datosFiltradosConTodosLosFiltros
+    .map(d => d.NUMERO_DE_REVISTA_PRESENTADA)
+    .filter(num => num !== null && num !== undefined)
+  );
+
+  const revistas = revistasUnicas.size;
+  const faltantes = datosFiltradosConTodosLosFiltros.filter((d) =>
+    d.NOM_FALTANTE?.includes('HURTO') || d.NOM_FALTANTE?.includes('PERDIDA')
+  ).length;
+
+  const sobrantes = datosFiltradosConTodosLosFiltros.filter(
+    (d) => d.INVE_SOBRANTE === 'SI'
+  ).length;
+
+  const bienes = datosFiltradosConTodosLosFiltros.filter(
+    (d) => d.PLACA !== null
+  ).length;
+
+  setKpisConFiltros({
+    revistas,
+    noRegistrados: 12, // fijo como indicaste
+    faltantes,
+    sobrantes,
+    bienes,
+  });
+}, [datosFiltradosConTodosLosFiltros]);
+
+// Para que la tabla de Func con mas de 100 bienes funcione, con con filtros interactivos y fechas
+const datosMasDeCienFiltradosConTodosLosFiltros = useMemo(() => {
+  if (!startDate || !endDate) {
+    // Sin fechas, solo filtros interactivos
+    return datosMasDeCienOriginales.filter(dato => {
+      const coincideSeccional = !seccionalSeleccionadaFecha || dato.NOM_SECCIONAL === seccionalSeleccionadaFecha;
+      const coincideDependencia = !dependenciaSeleccionadaFecha || dato.NOM_DEPENDENCIA === dependenciaSeleccionadaFecha;
+      const coincideNovedad = !novedadSeleccionadaFecha || dato.NOM_FALTANTE?.includes(novedadSeleccionadaFecha);
+      const coincideEstado = !estadoSeleccionadoFecha || dato.DES_ESTADO === estadoSeleccionadoFecha;
+      const coincideBien = !bienSeleccionado || dato.DESC_BIEN === bienSeleccionado;
+
+      return (
+        coincideSeccional &&
+        coincideDependencia &&
+        coincideNovedad &&
+        coincideEstado &&
+        coincideBien
+      );
+    });
+  }
+
+  // Con fechas, filtro más riguroso con rango
+  const startStr = startDate.toISOString().slice(0, 10);
+  const endStr = endDate.toISOString().slice(0, 10);
+
+  return datosMasDeCienOriginales.filter(dato => {
+    const coincideSeccional = !seccionalSeleccionadaFecha || dato.NOM_SECCIONAL === seccionalSeleccionadaFecha;
+    const coincideDependencia = !dependenciaSeleccionadaFecha || dato.NOM_DEPENDENCIA === dependenciaSeleccionadaFecha;
+    const coincideNovedad = !novedadSeleccionadaFecha || dato.NOM_FALTANTE?.includes(novedadSeleccionadaFecha);
+    const coincideEstado = !estadoSeleccionadoFecha || dato.DES_ESTADO === estadoSeleccionadoFecha;
+    const coincideBien = !bienSeleccionado || dato.DESC_BIEN === bienSeleccionado;
+
+    const fechaDato = dato.FEC_REVISTA;
+    const fechaValida = fechaDato && fechaDato >= startStr && fechaDato <= endStr;
+
+    return (
+      coincideSeccional &&
+      coincideDependencia &&
+      coincideNovedad &&
+      coincideEstado &&
+      coincideBien &&
+      fechaValida
+    );
+  });
+}, [
+  datosMasDeCienOriginales,
+  seccionalSeleccionadaFecha,
+  dependenciaSeleccionadaFecha,
+  novedadSeleccionadaFecha,
+  estadoSeleccionadoFecha,
+  bienSeleccionado,
+  startDate,
+  endDate,
+]);
+//Llamado a la funcion para obtener los funcionarios con más de 100 bienes
+useEffect(() => {
+  const filtradosUnicos = obtenerFuncionariosConMasDe100Bienes(datosMasDeCienFiltradosConTodosLosFiltros);
+  setDatosMasDeCienFiltrados(filtradosUnicos);
+}, [datosMasDeCienFiltradosConTodosLosFiltros]);
+
+
+//Para traer los datos filtardos intercativos y por fecha de respondable y cantidad de bienes
+const responsablesFiltrados = useMemo(() => {
+  if (!startDate || !endDate) return [];
+
+  const startStr = startDate.toISOString().slice(0, 10);
+  const endStr = endDate.toISOString().slice(0, 10);
+
+  const filtrados = datosConsultaDefinitivaOriginales.filter(dato => {
+    const coincideSeccional = !seccionalSeleccionadaFecha || dato.NOM_SECCIONAL === seccionalSeleccionadaFecha;
+    const coincideDependencia = !dependenciaSeleccionadaFecha || dato.NOM_DEPENDENCIA === dependenciaSeleccionadaFecha;
+    const coincideNovedad = !novedadSeleccionadaFecha || dato.NOM_FALTANTE?.includes(novedadSeleccionadaFecha);
+    const coincideEstado = !estadoSeleccionadoFecha || dato.DES_ESTADO === estadoSeleccionadoFecha;
+    const coincideBien = !bienSeleccionado || dato.DESC_BIEN === bienSeleccionado;
+
+    const fechaValida =
+      dato.FEC_REVISTA &&
+      dato.FEC_REVISTA >= startStr &&
+      dato.FEC_REVISTA <= endStr;
+
+    return (
+      coincideSeccional &&
+      coincideDependencia &&
+      coincideNovedad &&
+      coincideEstado &&
+      coincideBien &&
+      fechaValida
+    );
+  });
+
+  // Agrupar por funcionario único (por cédula)
+  const mapUnicos = new Map<string, DatoConsultaDefinitivaMejorado>();
+  filtrados.forEach(dato => {
+    if (dato.NUM_CEDULA !== null) {
+      const key = dato.NUM_CEDULA.toString();
+      if (!mapUnicos.has(key)) {
+        mapUnicos.set(key, dato);
+      }
+    }
+  });
+
+  // Ordenar por cantidad descendente y nombre alfabético
+  return Array.from(mapUnicos.values()).sort((a, b) => {
+    const cantidadA = a.CANTIDAD_DE_BIENES_FUNCIONARIO ?? 0;
+    const cantidadB = b.CANTIDAD_DE_BIENES_FUNCIONARIO ?? 0;
+
+    if (cantidadB !== cantidadA) {
+      return cantidadB - cantidadA;
+    }
+
+    const nombreA = (a.NOMB_RESPONSABLE ?? '').toLowerCase();
+    const nombreB = (b.NOMB_RESPONSABLE ?? '').toLowerCase();
+    return nombreA.localeCompare(nombreB);
+  });
+}, [
+  datosConsultaDefinitivaOriginales,
+  seccionalSeleccionadaFecha,
+  dependenciaSeleccionadaFecha,
+  novedadSeleccionadaFecha,
+  estadoSeleccionadoFecha,
+  bienSeleccionado,
+  startDate,
+  endDate,
+]);
+
+// Asumiendo que ya tienes datosFiltradosConTodosLosFiltros funcionando...y para que los interactivos, también se vean afectados por los interactivos
+
+const datosAgrupadosPorSeccional = useMemo(() => {
+  // Map: seccional => Set de numeros de revista (únicos)
+  const agrupacion = new Map<string, Set<number>>();
+
+  datosFiltradosConTodosLosFiltros.forEach(dato => {
+    const seccional = dato.NOM_SECCIONAL || 'SIN_SECCIONAL';
+    const revistaNum = dato.NUMERO_DE_REVISTA_PRESENTADA;
+    
+    if (!agrupacion.has(seccional)) {
+      agrupacion.set(seccional, new Set());
+    }
+    if (revistaNum !== null && revistaNum !== undefined) {
+      agrupacion.get(seccional)?.add(revistaNum);
+    }
+  });
+
+  // Convertimos el Map en array con la cantidad de revistas únicas por seccional
+  return Array.from(agrupacion, ([seccional, set]) => ({
+    seccional,
+    cantidad: set.size,
+  }));
+}, [datosFiltradosConTodosLosFiltros]);
+
+
+// Luego puedes usar datosAgrupadosPorSeccional para graficar o mostrar
+//console.log(datosAgrupadosPorSeccional);
+
+// Ordenar y extraer labels y valores
+const datosOrdenadosPorCantidad = useMemo(() => {
+  return [...datosAgrupadosPorSeccional].sort((a, b) => b.cantidad - a.cantidad);
+}, [datosAgrupadosPorSeccional]);
+
+const seccionalesLabelsFiltradosOrdenadosPorCantidad = datosOrdenadosPorCantidad.map(d => d.seccional);
+const seccionalesValuesFiltradosOrdenadosPorCantidad = datosOrdenadosPorCantidad.map(d => d.cantidad);
+
+// Variable auxiliar (opcional)
+const maxCantidad = Math.max(...datosAgrupadosPorSeccional.map(d => d.cantidad), 0);
+
+const labelsToUse = seccionalesLabelsFiltradosOrdenadosPorCantidad;
+const valuesToUse = seccionalesValuesFiltradosOrdenadosPorCantidad;
+
+const labelsNovedad = ['HURTO', 'PERDIDA'];
+const valuesNovedad = [totalesPorNovedad.HURTO, totalesPorNovedad.PERDIDA];
+
+const labelsFiltrados = novedadSeleccionadaFecha ? [novedadSeleccionadaFecha] : labelsNovedad;
+
+const valuesFiltrados = novedadSeleccionadaFecha
+  ? [valuesNovedad[labelsNovedad.indexOf(novedadSeleccionadaFecha)]]
+  : valuesNovedad;
+
+const labelsEstado = ['MALO', 'REGULAR', 'BUENO'];
+const valuesEstado = [totalesPorEstadoBien.MALO, totalesPorEstadoBien.REGULAR, totalesPorEstadoBien.BUENO];
+
+// Filtrar: si hay estado seleccionado, mostrar solo ese
+const labelsFiltradosEstado = estadoSeleccionadoFecha ? [estadoSeleccionadoFecha] : labelsEstado;
+const valuesFiltradosEstado = estadoSeleccionadoFecha
+  ? [valuesEstado[labelsEstado.indexOf(estadoSeleccionadoFecha)]]
+  : valuesEstado;
+
+// Selecciona etiquetas y valores para el gráfico de Dependencias
+const labelsDependencias = dependenciaSeleccionadaFecha
+  ? dependenciasLabelsFiltradas.filter(lbl => lbl === dependenciaSeleccionadaFecha)
+  : dependenciasLabelsFiltradas;
+
+const valuesDependencias = dependenciaSeleccionadaFecha
+  ? labelsDependencias.map(lbl => totalesPorDependenciaFiltrado[lbl] ?? 0)
+  : dependenciasValuesFiltradas;
+
+
+return (
+    <div ref={datepickerContainerRef} style={{ padding: '2rem', maxWidth: '100vw', overflowX: 'hidden' }}>
+    {/* Contenedor de los DatePickers */}
+    <div style={datePickerContainerStyle}>
+      <div>
+        <span style={{ marginRight: '0.5rem' }}>Fecha inicial:</span>
+        <DatePicker
+          selected={startDate}
+          onChange={(date: Date | null) => setStartDate(date)}
+          selectsStart
+          startDate={startDate}
+          endDate={endDate}
+          dateFormat="dd/MM/yyyy"
+          className={`datepicker-input ${darkMode ? 'dark' : 'light'}`}
+          wrapperClassName="datepicker-wrapper"
+          placeholderText="Seleccione fecha inicial"
+        />
+      </div>
+      <div>
+        <span style={{ marginRight: '0.5rem' }}>Fecha final:</span>
+        <DatePicker
+          selected={endDate}
+          onChange={(date: Date | null) => setEndDate(date)}
+          selectsEnd
+          startDate={startDate}
+          endDate={endDate}
+          minDate={startDate || undefined}
+          dateFormat="dd/MM/yyyy"
+          className={`datepicker-input ${darkMode ? 'dark' : 'light'}`}
+          wrapperClassName="datepicker-wrapper"
+          placeholderText="Seleccione fecha final"
+        />
+      </div>
+    </div>
+
+    {/* KPIs */}
+   
+    {/* KPIs filtrados por fechas - Removed legacy code */}
+  
+  {/* KPIs filtrados por fechas Y por filtros interactivos */}
+<div
+  style={{
+    width: '100%',
+    maxWidth: 2400,
+    display: 'flex',
+    justifyContent: 'space-between',
+    marginBottom: '2rem',
+    gap: '1rem',
+    flexWrap: 'wrap',
+    borderTop: '1px dashed #ccc',
+    paddingTop: '1rem',
+  }}
+>
+  <KpiCard label="Revistas filtradas por todos los filtros" value={kpisConFiltros.revistas} darkMode={darkMode} />
+  <KpiCard label="No registrados con filtros" value={kpisConFiltros.noRegistrados} darkMode={darkMode} />
+  <KpiCard label="Faltantes con filtros" value={kpisConFiltros.faltantes} darkMode={darkMode} />
+  <KpiCard label="Sobrantes con filtros" value={kpisConFiltros.sobrantes} darkMode={darkMode} />
+  <KpiCard label="Bienes con filtros" value={kpisConFiltros.bienes} darkMode={darkMode} />
+</div>
+
+
+    {/* Gráficas de Barras principales */}
+
+    
+<div
+  style={{
+        display: 'flex',
+        gap: '2rem',
+        marginBottom: '1.5rem',
+        width: '100%',
+        maxWidth: 2370,
+        justifyContent: 'center',
+        flexWrap: 'wrap',
+      }}
+>
+  <div ref={seccionalContainerRef} style={{ flex: '1 1 45%', minWidth: 280 }}>
+    <BarChart
+      title="Total registros por Seccionales (Filtrado por fechas)"
+      labels={labelsToUse}
+      dataValues={valuesToUse}
+      darkMode={darkMode}
+      barColor="#F57C00"
+      selectedColor="#1976d2"
+      containerHeight={700}
+      onBarClick={handleBarClickSeccional}
+      selectedIndexProp={
+        seccionalSeleccionadaFecha !== null
+        ? labelsToUse.indexOf(seccionalSeleccionadaFecha) >= 0
+        ? labelsToUse.indexOf(seccionalSeleccionadaFecha)
+        : null
+      : null
+      }
+    /> 
+  </div>
+    
+    <div ref={dependenciaContainerRef} style={{ flex: '1 1 45%', minWidth: 280 }}>
+      <BarChart
+        title="Total registros por Dependencias (Filtrado por fechas)"
+        labels={labelsDependencias.map(label => {
+        const palabras = label.split(' ');
+        const mitad = Math.ceil(palabras.length / 2);
+        return [palabras.slice(0, mitad).join(' '), palabras.slice(mitad).join(' ')];
+        })}
+        dataValues={dependenciasValuesFiltradas}
+        darkMode={darkMode}
+        barColor="#1976d2"
+        selectedColor="red"
+        containerHeight={700}
+        onBarClick={handleBarClickDependencia}
+        selectedIndexProp={dependenciaSeleccionadaFecha !== null ? 0 : null}
+  />
+  
+  
+</div>
+
+
+
+  
+
+  {/* Aquí iría el contenedor del gráfico sin filtro o cualquier otro contenido */}
+
+</div>  {/* <-- Cierre del contenedor general */}
+
+    {/* Legacy bar charts removed */}
+    
+    {/* Otras gráficas (versión ajustada con igual alto) */}
+    
+    <div
+      style={{
+        display: 'flex',
+        gap: '1rem',
+        alignItems: 'stretch',
+        flexWrap: 'wrap',
+        maxWidth: 2460,
+        marginBottom: '2rem',
+      }}
+    >
+      {/* Tipo de novedad */}
+      
+      
+       
+       
+      {/* Estado del bien */}
+      
+      
+    </div>   
+      {/* Func. con más de 100 bienes */}
+      
+   
+    
+
+    {/* Otras gráficas con fechas (versión ajustada con igual alto) */}
+    <div
+      style={{
+        display: 'flex',
+        gap: '1rem',
+        alignItems: 'stretch',
+        flexWrap: 'wrap',
+        maxWidth: 2460,
+        marginBottom: '2rem',
+      }}
+      >
+      {/* Tipo de novedad Fechas */}
+      <div ref={novedadContainerRef} style={{ 
+        flex: '1 1 22%', minWidth: 280 }}>
+        <h2 style={tituloEstilo}>Tipo de novedad fechas (Faltantes)</h2>
+          
+          <BarChart
+            labels={labelsFiltrados}
+            dataValues={valuesFiltrados}
+            barColor="gray"
+            selectedColor="yellow"
+            containerHeight={400}
+            darkMode={darkMode}
+            onBarClick={handleBarClickNovedad}
+            selectedIndexProp={novedadSeleccionadaFecha !== null ? 0 : null}
+           />
+
+      </div>
+
+      {/* Estado del bien Fechas */}
+      <div ref={estadoContainerRef} style={{ 
+        flex: '1 1 32%', minWidth: 280 }}>
+       <h2 style={tituloEstilo}>Estado de los bienes por fechas</h2>
+
+        
+        <BarChart
+          labels={labelsFiltradosEstado}
+          dataValues={valuesFiltradosEstado}
+          darkMode={darkMode}
+          barColor="purple"
+          selectedColor="lightgreen"
+          containerHeight={400}
+          onBarClick={handleBarClickEstado}
+          selectedIndexProp={estadoSeleccionadoFecha !== null ? 0 : null}
+        />
+      </div> 
+      {/* Func. con más de 100 bienes (filtrados por fecha) */}
+      <div style={{ 
+        flex: '1 1 44%', minWidth: 280 }}>
+        <TopFuncionariosTable
+          funcionarios={datosMasDeCienFiltrados.map(item => ({
+          NOMB_RESPONSABLE: item.NOMB_RESPONSABLE ?? '',  // null => ''
+          FEC_REVISTA: item.FEC_REVISTA ?? '',            // null => ''
+          TOTAL_BIENES: item.CANTIDAD_DE_BIENES_FUNCIONARIO ?? 0, // null => 0
+        }))}
+        darkMode={darkMode}
+        />
+
+      </div>
+    </div>
+
+
+    {/* Tablas - Legacy version removed */}
+    // 👉 Tabla que muestra los registros por tipo de bien, filtrados por fecha
+    <div style={{ maxWidth: 2460 }} ref={bienContainerRef} >
+      <BienesTable
+      darkMode={darkMode}
+      selectedBien={bienSeleccionado}
+      onBienClick={handleBienClick}
+      bienes={datosRegistrosporbienFiltrados.map((b, index) => ({
+      id: index,
+      tipo: b.DESC_BIEN,
+      cantidad: b.CUENTA_DE_BIEN_POR_ITEM,  // cambia TOTAL por TOTAL_CATEGORIA_ITEM,
+      }))}
+      />
+    </div>
+    
+    
+    
+    // 👉 Tabla que muestra los registros por tipo de bien-personas, filtrados por fecha
+    <div style={{ maxWidth: 2460, marginBottom: '2rem' }}>
+    <RecordTable
+     darkMode={darkMode}
+     records={responsablesFiltrados.map((p, index) => ({
+       id: index,
+       name: p.NOMB_RESPONSABLE ?? 'Sin nombre',
+       count: p.CANTIDAD_DE_BIENES_FUNCIONARIO ?? 0,
+       date: p.FEC_REVISTA ?? '',
+       status: 'N/A',
+    }))}
+    />
+    </div>
+  </div>
+);
+
+
+}
+
+

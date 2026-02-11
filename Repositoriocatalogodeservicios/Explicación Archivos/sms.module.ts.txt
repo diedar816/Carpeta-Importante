@@ -1,0 +1,55 @@
+sms.module.ts
+
+Este código define el módulo SmsModule en NestJS, que agrupa todo lo relacionado con el envío de mensajes SMS. Vamos a explicarlo paso a paso:
+
+🧱 ¿Qué es un módulo en NestJS?
+Un módulo es una unidad organizativa que encapsula componentes relacionados (controladores, servicios, proveedores, etc.). NestJS usa módulos para estructurar la aplicación de forma clara y escalable.
+
+🔍 Explicación del código
+
+
+
+TypeScript
+// Importa el decorador @Module de NestJS, que se utiliza para definir un módulo
+import { Module } from '@nestjs/common';
+
+@Module es el decorador que convierte una clase en un módulo NestJS.
+
+
+
+TypeScript
+// Importa el controlador que manejará las rutas relacionadas con el envío de SMS
+import { SmsController } from './sms.controller';
+
+Importa el controlador que define las rutas HTTP para enviar SMS.
+
+
+TypeScript
+// Importa el servicio que contiene la lógica para enviar mensajes SMS
+import { SmsService } from './sms.service';
+
+Importa el servicio que contiene la lógica de negocio (por ejemplo, consumir una API externa para enviar el mensaje).
+🧩 Definición del módulo
+
+
+
+TypeScript
+@Module({
+  controllers: [SmsController],
+  providers: [SmsService],
+})
+
+controllers: lista de controladores que pertenecen a este módulo. Aquí solo está SmsController.
+providers: lista de servicios o proveedores disponibles en este módulo. Aquí se registra SmsService.
+🚀 Exportación del módulo
+
+
+
+TypeScript
+export class SmsModule {}
+
+Exporta la clase SmsModule para que pueda ser importada en el AppModule u otros módulos.
+✅ ¿Qué hace este módulo?
+Agrupa todo lo necesario para trabajar con el envío de SMS.
+Permite que NestJS registre automáticamente las rutas y servicios definidos.
+Facilita la reutilización, mantenimiento y escalabilidad del código.

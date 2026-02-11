@@ -1,0 +1,80 @@
+sms.service.ts
+
+Este código define el método sendSms dentro del servicio SmsService en NestJS, y su función principal es enviar un mensaje SMS a través de una API externa. Vamos a explicarlo paso a paso:
+
+🧱 Estructura del servicio
+
+
+
+TypeScript
+@Injectable()
+export class SmsService {
+  async sendSms(body: SendSmsDto, auth: string): Promise<SendSmsResponseDto> {
+    ...
+  }
+}
+
+@Injectable(): indica que esta clase puede ser inyectada en otros componentes (como controladores).
+sendSms(...): método asíncrono que recibe:
+body: los datos del mensaje (remitente, destinatarios, texto, etc.).
+auth: el encabezado de autenticación (por ejemplo, Basic base64encoded).
+Devuelve una promesa con la respuesta esperada (SendSmsResponseDto).
+🌐 URL del servicio externo
+
+
+
+TypeScript
+const url = 'http://107.20.199.106/restapi/sms/1/text/single';
+
+Es la dirección del endpoint externo que recibe la solicitud para enviar el SMS.
+En este caso, parece ser un servicio de pruebas o desarrollo.
+📤 Envío de la solicitud con Axios
+
+
+
+TypeScript
+const response = await axios.post(url, body, {
+  headers: {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    Authorization: auth,
+  },
+});
+
+Se usa axios.post para enviar una solicitud HTTP tipo POST.
+Se envía el body como JSON.
+Se configuran los encabezados:
+Content-Type: indica que el cuerpo es JSON.
+Accept: se espera una respuesta en formato JSON.
+Authorization: se incluye el token de autenticación.
+📦 Procesamiento de la respuesta
+
+
+
+TypeScript
+return response.data;
+
+Devuelve directamente los datos recibidos desde el servicio externo.
+Se espera que tengan la forma definida por el DTO SendSmsResponseDto.
+⚠️ Manejo de errores
+
+
+
+TypeScript
+catch (error: any) {
+  throw new HttpException(
+    `Error enviando SMS: ${error.response?.data || error.message}`,
+    error.response?.status || HttpStatus.INTERNAL_SERVER_ERROR,
+  );
+}
+
+Si ocurre un error (por ejemplo, conexión fallida, error de autenticación, etc.), se captura.
+Se lanza una excepción HTTP con:
+Un mensaje detallado (contenido del error o mensaje genérico).
+El código de estado HTTP recibido o 500 si no hay uno.
+✅ ¿Qué hace este método?
+Recibe los datos del SMS y el token de autenticación.
+Envía la solicitud al servicio externo.
+Devuelve la respuesta si todo sale bien.
+Maneja errores de forma clara y controlada si algo falla.
+

@@ -1,0 +1,153 @@
+sig.service.ts
+
+Este código define el servicio SigService en NestJS, encargado de consumir un servicio SOAP para consultar datos judiciales en el sistema SIG. Vamos a explicarlo paso a paso:
+
+🔧 Importaciones
+
+
+
+TypeScript
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
+
+@Injectable: marca la clase como un proveedor que puede ser inyectado.
+InternalServerErrorException: excepción HTTP 500 que se lanza en caso de errores.
+
+
+
+TypeScript
+import { SigConsultaDto } from './dto/sig.dto';
+
+Importa el DTO que define los datos necesarios para hacer la consulta (cedula y asig).
+
+
+
+TypeScript
+import * as soap from 'soap';
+
+Importa la librería soap, que permite consumir servicios SOAP en Node.js.
+🧱 Definición del servicio
+
+
+
+TypeScript
+@Injectable()
+export class SigService {
+
+Declara la clase como un servicio inyectable en NestJS.
+🌐 URL del servicio SOAP
+
+
+
+TypeScript
+private readonly wsdlUrl = 'http://10.1.6.60/sistema/webservice/ws_fusion_data_sig.php?wsdl';
+
+URL del archivo WSDL que describe el servicio SOAP.
+Es un servicio interno (IP privada), probablemente accesible solo dentro de la red institucional.
+📤 Método consultarDatosAsignacion
+
+
+
+TypeScript
+async consultarDatosAsignacion(dto: SigConsultaDto): Promise<any> {
+
+Método asíncrono que recibe un DTO con cedula y asig.
+Devuelve una promesa con cualquier tipo de dato (any), aunque sería mejor tiparlo con SigRespuestaDto.
+🧪 Creación del cliente SOAP
+
+
+
+TypeScript
+const client = await soap.createClientAsync(this.wsdlUrl);
+
+Crea un cliente SOAP a partir del WSDL.
+Usa la versión asíncrona para evitar callbacks.
+📡 Llamada al método remoto
+
+
+
+TypeScript
+const [result] = await client.carga_datos_persona_asignacionAsync({
+  cedula: dto.cedula,
+  asig: dto.asig,
+});
+
+Llama al método carga_datos_persona_asignacion del servicio SOAP.
+Envía los parámetros requeridos.
+La respuesta es un arreglo, y se desestructura el primer elemento (result).
+📦 Procesamiento de la respuesta
+
+
+
+TypeScript
+const rawJson = result.return;
+
+El resultado está en la propiedad return, como un string JSON.
+
+
+
+TypeScript
+let parsed: any;
+try {
+  parsed = JSON.parse(rawJson);
+} catch (e) {
+  console.error('Error al parsear JSON desde SOAP:', rawJson);
+  throw new InternalServerErrorException('Respuesta del servicio no es JSON válido.');
+}
+
+Intenta convertir el string JSON en un objeto.
+Si falla, lanza una excepción HTTP 500 con un mensaje claro.
+✅ Retorno final
+
+
+
+TypeScript
+return parsed;
+
+Devuelve el objeto JSON parseado.
+⚠️ Manejo de errores generales
+
+
+
+TypeScript
+catch (error) {
+  console.error('Error en el consumo del servicio SIG:', error.message);
+  throw new InternalServerErrorException('Error consultando datos SIG.');
+}
+
+Si ocurre cualquier error (por ejemplo, al crear el cliente o llamar al método), se captura y se lanza una excepción HTTP 500.
+🧠 ¿Qué hace este servicio?
+Consume un servicio SOAP interno.
+Envía datos de consulta (cédula y asignación).
+Recibe una respuesta en formato JSON (como string).
+La convierte en objeto y la devuelve.
+Maneja errores de forma clara y controlada.
+
+La wsdlUrl (o urlWSDL) es una variable que contiene la URL del archivo WSDL de un servicio SOAP.
+
+🔍 ¿Qué es un WSDL?
+WSDL significa Web Services Description Language. Es un archivo XML que describe:
+
+Qué operaciones ofrece el servicio web.
+Qué parámetros acepta cada operación.
+Qué tipo de datos devuelve.
+Qué protocolo se usa (normalmente SOAP).
+Dónde está ubicado el servicio (endpoint).
+📌 En el contexto de tu código:
+
+
+
+TypeScript
+private readonly wsdlUrl = 'http://10.1.6.60/sistema/webservice/ws_fusion_data_sig.php?wsdl';
+
+Esta URL apunta al archivo WSDL del servicio SIG.
+Es usada por la librería soap para crear un cliente SOAP que pueda comunicarse con ese servicio.
+El cliente generado sabe cómo estructurar las solicitudes y cómo interpretar las respuestas gracias a ese WSDL.
+🧠 ¿Por qué es importante?
+Sin el WSDL, el cliente SOAP no sabría:
+
+Qué métodos están disponibles (como carga_datos_persona_asignacion).
+Qué parámetros necesita enviar.
+Qué formato tiene la respuesta.
+
+
+

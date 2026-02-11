@@ -1,0 +1,39 @@
+registraduriadesarrollo.module.ts
+
+Aquí tienes la explicación detallada del archivo registraduriadesarrollo.module.ts que compartiste:
+
+📦 Importaciones
+
+
+
+TypeScript
+import { Module } from '@nestjs/common';
+import { RegistraduriadesarrolloController } from './registraduriadesarrollo.controller';
+import { RegistraduriadesarrolloService } from './registraduriadesarrollo.service';
+
+Module: Decorador que define un módulo en NestJS.
+RegistraduriadesarrolloController: Controlador que maneja las rutas HTTP relacionadas con el módulo de desarrollo de la Registraduría.
+RegistraduriadesarrolloService: Servicio que contiene la lógica de negocio para este módulo.
+🧩 Definición del módulo
+
+
+
+TypeScript
+@Module({
+  controllers: [RegistraduriadesarrolloController],
+  providers: [RegistraduriadesarrolloService],
+})
+export class RegistraduriadesarrolloModule {}
+
+🔹 controllers
+Aquí se declara qué controlador pertenece a este módulo.
+En este caso, RegistraduriadesarrolloController será responsable de manejar las rutas HTTP específicas del módulo.
+🔹 providers
+Se definen los servicios que estarán disponibles dentro del módulo.
+RegistraduriadesarrolloService será instanciado y podrá ser inyectado en el controlador o en otros servicios si se requiere.
+🧠 Resumen funcional
+Este archivo define el módulo Registraduría Desarrollo, que encapsula toda la funcionalidad relacionada con el consumo del servicio de desarrollo de la Registraduría. Siguiendo la arquitectura modular de NestJS, este módulo:
+
+Agrupa su propio controlador y servicio.
+Puede ser importado en el AppModule para integrarse con el resto de la aplicación.
+Permite mantener el código organizado y desacoplado.

@@ -1,0 +1,162 @@
+sms.controller.ts
+
+Este código define el controlador SmsController en NestJS, que expone un endpoint para enviar mensajes SMS a través de una API externa. Vamos a explicarlo paso a paso:
+
+📦 Importaciones
+NestJS
+
+
+
+TypeScript
+import { Controller, Post, Body, Headers } from '@nestjs/common';
+
+@Controller: define la clase como un controlador.
+@Post: define una ruta HTTP tipo POST.
+@Body: extrae el cuerpo de la solicitud.
+@Headers: permite acceder a los encabezados HTTP (como Authorization).
+Swagger
+
+
+
+TypeScript
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiHeader } from '@nestjs/swagger';
+
+Decoradores para documentar la API en Swagger.
+Servicio y DTOs
+
+
+
+TypeScript
+import { SmsService } from './sms.service';
+import { SendSmsDto, SendSmsResponseDto } from './dto/send-sms.dto';
+
+SmsService: contiene la lógica para enviar el SMS.
+SendSmsDto: define los datos que se envían.
+SendSmsResponseDto: define la estructura de la respuesta.
+🧾 Decoradores del controlador
+
+
+
+TypeScript
+@ApiTags('SMS / PRUEBAS (http://107.20.199.106/restapi/sms/1/text/single)')
+@Controller('sms')
+
+Agrupa este controlador bajo la etiqueta "SMS / PRUEBAS" en Swagger.
+Define la ruta base /sms.
+🧠 Constructor
+
+
+
+TypeScript
+constructor(private readonly smsService: SmsService) {}
+
+Inyecta el servicio SmsService para usarlo dentro del controlador.
+📤 Ruta POST: /sms/send
+
+
+
+TypeScript
+@Post('send')
+@ApiOperation({ summary: 'Enviar un SMS' })
+@ApiHeader({
+  name: 'Authorization',
+  description: 'Basic authentication token (Basic base64encoded)',
+  required: true,
+})
+@ApiBody({ type: SendSmsDto })
+@ApiResponse({
+  status: 200,
+  description: 'SMS enviado correctamente',
+  type: SendSmsResponseDto,
+})
+
+¿Qué hace esta ruta?
+Expone un endpoint POST en /sms/send.
+Documenta que requiere un header Authorization con autenticación básica (Base64).
+Espera un cuerpo con los datos del SMS (from, to, text, etc.).
+Devuelve una respuesta con el estado de los mensajes enviados.
+🧪 Método sendSms
+
+
+
+TypeScript
+sendSms(
+  @Body() body: SendSmsDto,
+  @Headers('Authorization') auth: string
+): Promise<SendSmsResponseDto> {
+  return this.smsService.sendSms(body, auth);
+}
+
+Recibe el cuerpo de la solicitud (SendSmsDto) y el header Authorization.
+Llama al método sendSms del servicio, pasando ambos datos.
+Devuelve una promesa con la respuesta (SendSmsResponseDto).
+✅ ¿Qué ventajas tiene este diseño?
+Modularidad: controlador separado del servicio.
+Seguridad: uso explícito de autenticación básica.
+Documentación automática: Swagger describe claramente entradas y salidas.
+Tipado fuerte: uso de DTOs para validar y estructurar los datos.
+
+Agregar validaciones con class-validator al DTO significa aplicar reglas automáticas para verificar que los datos recibidos en una solicitud cumplen con ciertos requisitos antes de que se procesen en tu aplicación NestJS.
+
+🧰 ¿Qué es class-validator?
+Es una librería que se usa en NestJS (junto con class-transformer) para validar objetos basados en clases (como los DTOs). Permite definir reglas como:
+
+Que un campo no esté vacío.
+Que sea un número, una cadena, un correo, una fecha, etc.
+Que tenga una longitud mínima o máxima.
+Que cumpla con un formato específico.
+📦 Ejemplo práctico
+Supongamos que tienes este DTO para enviar un SMS:
+
+
+
+
+TypeScript
+export class SendSmsDto {
+  from: string;
+  to: string[];
+  text: string;
+  transliteration?: string;
+}
+
+Puedes agregar validaciones así:
+
+
+
+
+TypeScript
+import { IsString, IsNotEmpty, IsArray, ArrayNotEmpty, IsOptional } from 'class-validator';
+
+export class SendSmsDto {
+  @IsString()
+  @IsNotEmpty()
+  from: string;
+
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  to: string[];
+
+  @IsString()
+  @IsNotEmpty()
+  text: string;
+
+  @IsOptional()
+  @IsString()
+  transliteration?: string;
+}
+
+
+Mostrar menos
+🔍 ¿Qué hacen estos decoradores?
+@IsString(): valida que el campo sea una cadena.
+@IsNotEmpty(): asegura que no esté vacío.
+@IsArray(): valida que sea un arreglo.
+@ArrayNotEmpty(): asegura que el arreglo tenga al menos un elemento.
+@IsString({ each: true }): valida que cada elemento del arreglo sea una cadena.
+@IsOptional(): indica que el campo es opcional.
+✅ ¿Por qué es útil?
+Evita errores por datos mal formateados.
+Protege tu lógica de negocio de entradas inválidas.
+Mejora la seguridad y confiabilidad de tu API.
+Genera respuestas automáticas con errores claros si los datos no cumplen las reglas.

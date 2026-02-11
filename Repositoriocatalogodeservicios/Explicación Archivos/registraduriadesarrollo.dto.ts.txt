@@ -1,0 +1,41 @@
+registraduriadesarrollo.dto.ts
+
+Aquí tienes la explicación detallada del DTO RegistraduriadesarrolloDto que compartiste:
+
+📦 Código
+
+
+
+TypeScript
+// DTO (Data Transfer Object) utilizado para enviar datos al servicio de desarrollo de la Registraduría
+export class RegistraduriadesarrolloDto {
+  
+  // Token de autenticación para acceder al servicio externo
+  token: string;
+
+  // Arreglo de cédulas que se desean consultar en el servicio
+  cedulas: string[];
+}
+
+🧠 Explicación paso a paso
+🔹 export class RegistraduriadesarrolloDto
+Define una clase que representa la estructura de datos que se enviará al servicio de desarrollo de la Registraduría.
+Se utiliza como DTO (Data Transfer Object) en NestJS para tipar y validar los datos que llegan a un controlador o servicio.
+🔹 token: string
+Campo obligatorio que representa el token de autenticación.
+Este token se usa para autorizar el acceso al servicio externo de la Registraduría.
+🔹 cedulas: string[]
+Arreglo de cadenas que contiene los números de cédula que se desean consultar.
+Se espera que cada elemento del arreglo sea una cédula válida en formato string.
+✅ Uso típico
+Este DTO se usaría en un controlador así:
+
+
+
+
+TypeScript
+@Post('consultar')
+async consultar(@Body() dto: RegistraduriadesarrolloDto) {
+  return this.registraduriadesarrolloService.consultarCedulas(dto);
+}
+

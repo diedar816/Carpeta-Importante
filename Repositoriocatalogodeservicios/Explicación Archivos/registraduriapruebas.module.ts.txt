@@ -1,0 +1,57 @@
+registraduriapruebas.module.ts
+
+Este código define el módulo NestJS para el entorno de pruebas de la Registraduría. En NestJS, un módulo es una forma de organizar el código en bloques funcionales. Vamos a explicarlo paso a paso:
+
+1. Importaciones
+
+
+
+TypeScript
+import { Module } from '@nestjs/common';
+
+Importa el decorador @Module, que se usa para definir un módulo en NestJS.
+
+
+
+TypeScript
+import { RegistraduriapruebasController } from './registraduriapruebas.controller';
+
+Importa el controlador que maneja las rutas HTTP del módulo.
+
+
+
+TypeScript
+import { RegistraduriapruebasService } from './registraduriapruebas.service';
+
+Importa el servicio que contiene la lógica de negocio (por ejemplo, la consulta de cédulas).
+2. Definición del módulo
+
+
+
+TypeScript
+@Module({
+  controllers: [RegistraduriapruebasController],
+  providers: [RegistraduriapruebasService],
+})
+
+El decorador @Module recibe un objeto de configuración con dos propiedades principales:
+a. controllers
+Lista de controladores que pertenecen a este módulo.
+En este caso, solo hay uno: RegistraduriapruebasController.
+b. providers
+Lista de servicios (y otros proveedores como repositorios, factories, etc.) que estarán disponibles dentro del módulo.
+Aquí se incluye RegistraduriapruebasService, que será inyectado en el controlador.
+3. Exportación del módulo
+
+
+
+TypeScript
+export class RegistraduriapruebasModule {}
+
+Exporta la clase del módulo para que pueda ser importada en otros módulos, como AppModule.
+Esto permite que NestJS registre las rutas y servicios definidos en este módulo.
+¿Qué hace este módulo?
+Agrupa todo lo relacionado con el entorno de pruebas de la Registraduría: controlador, servicio, DTO.
+Permite mantener el código organizado y modular.
+Facilita la escalabilidad del proyecto, ya que puedes tener otros módulos como registraduriadesarrollo, usuarios, auth, etc.
+

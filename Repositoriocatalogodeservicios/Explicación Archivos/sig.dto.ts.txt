@@ -1,0 +1,125 @@
+sig.dto.ts
+
+Este código define varios DTOs (Data Transfer Objects) relacionados con el sistema SIG (Sistema de Información de Gestión), que probablemente se usa para manejar órdenes de trabajo (OT), actuaciones judiciales, y datos de investigadores. Vamos a explicarlo por partes:
+
+1. SigConsultaDto
+
+
+TypeScript
+export class SigConsultaDto {
+  @ApiProperty({ example: '80134280', description: 'Número de cédula del investigador OT' })
+  @IsString()
+  cedula: string;
+
+  @ApiProperty({ example: '11658910', description: 'Número de asignación' })
+  @IsString()
+  asig: string;
+}
+
+Este DTO se usa para consultar información en SIG.
+Contiene dos campos:
+cedula: número de cédula del investigador.
+asig: número de asignación de la orden de trabajo.
+Usa decoradores:
+@ApiProperty: para documentar el campo en Swagger.
+@IsString: para validar que el campo sea una cadena.
+2. SigActuacionDto
+
+
+
+TypeScript
+export class SigActuacionDto {
+  @ApiProperty({ example: '112114964' })
+  numeroActuacion: string;
+
+  @ApiProperty({ example: 'PRACTICADA EFECTIVA' })
+  efectividad: string;
+
+  @ApiProperty({ example: '402' })
+  cod_actuacion: string;
+
+  @ApiProperty({ example: 'ACOMPAÑAMIENTO A DILIGENCIAS' })
+  nombreActuacion: string;
+
+  @ApiProperty({ example: '15' })
+  terminoActuacion: string;
+}
+
+
+Mostrar menos
+Representa una actuación dentro de una orden de trabajo.
+Cada campo describe una propiedad de la actuación:
+Número, estado de efectividad, código, nombre y término.
+Todos los campos están documentados con @ApiProperty.
+3. SigRespuestaUnidadDto
+
+
+
+TypeScript
+export class SigRespuestaUnidadDto {
+  @ApiProperty()
+  entidadInvestigadorOT: string;
+  @ApiProperty()
+  BD: string;
+  @ApiProperty()
+  Dependencia: string;
+  @ApiProperty()
+  Seccion: string;
+  @ApiProperty()
+  nombreGrupoAC: string;
+  @ApiProperty()
+  identificacionInvestigadorOT: string;
+  @ApiProperty()
+  nombresInvestigadorOT: string;
+  @ApiProperty()
+  id_asignacion: string;
+  @ApiProperty()
+  numeroOT: string;
+  @ApiProperty()
+  fechaAsignacionOT: string;
+  @ApiProperty()
+  termino_OT: string;
+  @ApiProperty({ name: 'fechaMaxima:OT' })
+  'fechaMaxima:OT': string;
+  @ApiProperty()
+  fechaCierreOT: string;
+  @ApiProperty()
+  tipo_cierre: string;
+  @ApiProperty()
+  proceso: string;
+  @ApiProperty()
+  delito: string;
+
+  @ApiProperty({ type: () => [SigActuacionDto], description: 'Actuaciones asociadas' })
+  actuaciones: Record<string, SigActuacionDto>;
+}
+
+
+Mostrar más líneas
+Representa la respuesta de una unidad investigativa (como Bogotá o Dirección Nacional CTI).
+Contiene información detallada sobre la OT, el investigador, fechas, proceso, delito, y las actuaciones.
+actuaciones es un objeto indexado por clave, donde cada valor es un SigActuacionDto.
+4. SigRespuestaDto
+
+
+
+TypeScript
+export class SigRespuestaDto {
+  @ApiProperty({ type: SigRespuestaUnidadDto })
+  bogota: SigRespuestaUnidadDto;
+
+  @ApiProperty({ type: SigRespuestaUnidadDto })
+  dir_na_cti: SigRespuestaUnidadDto;
+}
+
+Agrupa las respuestas por unidad:
+bogota: información de la unidad de Bogotá.
+dir_na_cti: información de la Dirección Nacional CTI.
+Cada propiedad es un objeto SigRespuestaUnidadDto.
+¿Para qué sirve todo esto?
+Estos DTOs permiten:
+
+Validar los datos que se reciben o envían en las solicitudes.
+Documentar la API automáticamente con Swagger.
+Estructurar la información de forma clara y tipada, facilitando el desarrollo y mantenimiento.
+

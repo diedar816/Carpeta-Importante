@@ -1,0 +1,55 @@
+app.module.ts
+
+Aquí tienes la explicación detallada del archivo app.module.ts que compartiste:
+
+📦 Importaciones
+
+
+
+TypeScript
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { SpoaModule } from './spoa/spoa.module';
+import { AuthModule } from './auth/auth.module';
+import { SigModule } from './sig/sig.module';
+import { RegistraduriapruebasModule } from './registraduriapruebas/registraduriapruebas.module';
+import { RegistraduriadesarrolloModule } from './registraduriadesarrollo/registraduriadesarrollo.module';
+import { SmsModule } from './sms/sms.module';
+
+Module: Decorador que define un módulo en NestJS.
+ConfigModule: Permite manejar variables de entorno y configuración global.
+AppController y AppService: Controlador y servicio principal de la específica del sistema (SPOA, autenticación, SIG, Registraduría, SMS).
+🧩 Definición del módulo principal
+
+
+
+TypeScript
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    AuthModule,
+    SpoaModule,
+    SigModule,
+    RegistraduriapruebasModule,
+    RegistraduriadesarrolloModule,
+    SmsModule,
+  ],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}
+
+
+Mostrar más líneas
+🔹 imports
+Aquí se listan todos los módulos que este módulo necesita para funcionar.
+ConfigModule.forRoot({ isGlobal: true }): Hace que las variables de entorno estén disponibles en toda la aplicación sin necesidad de importar ConfigModule en cada módulo.
+Los demás módulos (AuthModule, SpoaModule, etc.) encapsulan funcionalidades específicas del sistema.
+🔹 controllers
+Define los controladores que pertenecen a este módulo. En este caso, solo AppController, que maneja la ruta raíz (/).
+🔹 providers
+Define los servicios disponibles en este módulo. Aquí se incluye AppService, que contiene la lógica que usa el controlador principal.
+🧠 Resumen funcional
+Este archivo configura el módulo raíz de la aplicación NestJS. Es el punto de entrada donde se ensamblan todos los módulos funcionales, se habilita la configuración global, y se define el controlador y servicio principal.

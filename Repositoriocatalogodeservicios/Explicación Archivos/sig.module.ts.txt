@@ -1,0 +1,57 @@
+sig.module.ts
+
+Este código define el módulo SigModule en NestJS, que agrupa todo lo relacionado con el sistema SIG (Sistema de Información de Gestión). Vamos a explicarlo paso a paso:
+
+📦 ¿Qué es un módulo en NestJS?
+Un módulo es una unidad organizativa que agrupa componentes relacionados: controladores, servicios, proveedores, etc. NestJS usa módulos para estructurar la aplicación de forma escalable y mantenible.
+
+🔍 Análisis del código
+
+
+
+TypeScript
+// Importa el decorador @Module desde NestJS, que se utiliza para definir módulos
+import { Module } from '@nestjs/common';
+
+@Module es el decorador que convierte una clase en un módulo de NestJS.
+
+
+
+TypeScript
+// Importa el controlador responsable de manejar las rutas relacionadas con SIG
+import { SigController } from './sig.controller';
+
+Importa el controlador que define las rutas HTTP para consultar el sistema SIG.
+
+
+
+TypeScript
+// Importa el servicio que contiene la lógica de negocio para las operaciones con SIG
+import { SigService } from './sig.service';
+
+Importa el servicio que contiene la lógica para interactuar con el sistema SIG (por ejemplo, consumir un servicio SOAP o REST).
+🧱 Definición del módulo
+
+
+
+TypeScript
+@Module({
+  controllers: [SigController],
+  providers: [SigService],
+})
+
+controllers: lista de controladores que pertenecen a este módulo. Aquí solo está SigController.
+providers: lista de servicios o proveedores disponibles en este módulo. Aquí se registra SigService.
+🚀 Exportación del módulo
+
+
+
+TypeScript
+export class SigModule {}
+
+Exporta la clase SigModule para que pueda ser importada en el AppModule u otros módulos si es necesario.
+✅ ¿Qué hace este módulo?
+Agrupa todo lo necesario para trabajar con el sistema SIG.
+Permite que NestJS registre automáticamente las rutas y servicios definidos.
+Facilita la reutilización y separación de responsabilidades.
+

@@ -1,0 +1,60 @@
+Explicación Swagger
+
+Swagger es una herramienta (o más bien un conjunto de herramientas) que se utiliza para documentar, diseñar, construir y consumir APIs RESTful. Hoy en día, Swagger forma parte de un ecosistema más amplio llamado OpenAPI Specification (OAS), aunque el nombre "Swagger" todavía se usa mucho informalmente.
+
+¿Para qué sirve Swagger?
+
+Aquí te explico sus principales usos:
+
+✅ 1. Documentación interactiva de APIs
+
+Swagger genera una documentación visual y navegable para tus APIs. Esto permite a desarrolladores (y testers) ver los endpoints, los parámetros que aceptan, las respuestas que devuelven, etc.
+
+🔍 Por ejemplo: puedes ver algo como
+GET /api/usuarios/{id}
+Y saber qué hace ese endpoint, qué parámetros necesita, y qué devuelve.
+
+✅ 2. Probar la API desde el navegador
+
+Swagger UI (una parte de Swagger) permite hacer llamadas a la API directamente desde la documentación, sin necesidad de herramientas externas como Postman o curl.
+
+✅ 3. Diseñar APIs desde un archivo YAML o JSON
+
+Puedes definir tu API usando un archivo .yaml o .json siguiendo el estándar OpenAPI, y Swagger te genera la documentación y las especificaciones automáticamente.
+
+✅ 4. Generar código cliente y servidor automáticamente
+
+Con herramientas como Swagger Codegen o OpenAPI Generator, puedes generar:
+
+Código cliente en distintos lenguajes (JavaScript, Python, Java, etc.)
+
+Código base para servidores (por ejemplo, controladores en Node.js o Java)
+
+Esto ahorra tiempo y evita errores.
+
+✅ 5. Facilita la colaboración
+
+Tener la API bien documentada con Swagger ayuda a que backend, frontend, QA y otros equipos trabajen en conjunto sin malentendidos.
+
+Ejemplo rápido de archivo Swagger (OpenAPI):
+openapi: 3.0.0
+info:
+  title: API de Usuarios
+  version: 1.0.0
+paths:
+  /usuarios/{id}:
+    get:
+      summary: Obtener usuario por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+
+
+Esto genera una página visual donde puedes probar el endpoint.
+

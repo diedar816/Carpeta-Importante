@@ -1,0 +1,130 @@
+registraduriadesarrollo.service.ts
+
+Aquí tienes una explicación detallada paso a paso del archivo registraduriadesarrollo.service.ts, que implementa la lógica para consultar cédulas en el entorno de desarrollo de la Registraduría:
+
+📦 Importaciones
+
+
+
+TypeScript
+import { Injectable } from '@nestjs/common';
+import axios from 'axios';
+import { RegistraduriadesarrolloDto } from './dto/registraduriadesarrollo.dto';
+import * as https from 'https';
+
+Injectable: Decorador que marca la clase como un servicio que puede ser inyectado en otros componentes (como controladores).
+axios: Cliente HTTP usado para hacer solicitudes al servicio externo.
+RegistraduriadesarrolloDto: DTO que define la estructura esperada del objeto recibido (token y lista de cédulas).
+https: Módulo nativo de Node.js para configurar agentes HTTPS personalizados (por ejemplo, para aceptar certificados autofirmados).
+🧩 Definición del servicio
+
+
+
+TypeScript
+@Injectable()
+export class RegistraduriadesarrolloService {
+
+Se define el servicio RegistraduriadesarrolloService como inyectable.
+Este servicio encapsula la lógica para consultar cédulas en el entorno de desarrollo de la Registraduría.
+🔍 Método consultarCedulas()
+
+
+
+TypeScript
+async consultarCedulas(data: RegistraduriadesarrolloDto): Promise<any> {
+
+Método principal que recibe un DTO con token y cedulas.
+Retorna una promesa que resuelve con los datos agrupados por número de cédula.
+🌐 Configuración de la solicitud HTTP
+
+
+
+TypeScript
+const url = 'https://busdev.fiscalia.col:7083/fgnanirestapi/v1/ani2/consulta';
+const auth = { username: 'administrador', password: '123' };
+const httpsAgent = new https.Agent({ rejectUnauthorized: false });
+const payload = { token: data.token, cedulas: data.cedulas };
+
+url: Endpoint del servicio externo.
+auth: Credenciales para autenticación básica HTTP.
+httpsAgent: Agente HTTPS que permite certificados no válidos (útil en desarrollo).
+payload: Datos que se enviarán en el cuerpo de la solicitud POST.
+📡 Petición POST con Axios
+
+
+
+TypeScript
+const response = await axios.post(url, payload, {
+  auth,
+  headers: { 'Content-Type': 'application/json' },
+  httpsAgent,
+});
+
+Se realiza la solicitud POST con:
+Autenticación básica.
+Cabecera Content-Type: application/json.
+Agente HTTPS personalizado.
+📊 Procesamiento de la respuesta
+
+
+
+TypeScript
+const rawData = response.data;
+let consulta = Array.isArray(rawData.consulta)
+  ? rawData.consulta.map((item: any) => {
+      try {
+        return typeof item === 'string' ? JSON.parse(item) : item;
+      } catch {
+        return item;
+      }
+    })
+  : [];
+
+Se obtiene la propiedad consulta del cuerpo de la respuesta.
+Si consulta es un arreglo, se intenta parsear cada elemento en caso de que sea un string JSON.
+📁 Agrupamiento por número de cédula
+
+
+
+TypeScript
+const agrupadoPorCedula: Record<string, any[]> = {};
+
+for (const item of consulta) {
+  const cedula = item.nuip;
+  if (!agrupadoPorCedula[cedula]) {
+    agrupadoPorCedula[cedula] = [];
+  }
+  agrupadoPorCedula[cedula].push(item);
+}
+
+Se agrupan los resultados por el campo nuip (número único de identificación personal).
+Esto permite tener una estructura como:
+
+
+
+TypeScript
+{
+  "123456789": [ {...}, {...} ],
+  "987654321": [ {...} ]
+}
+
+⚠️ Manejo de errores
+
+
+
+TypeScript
+} catch (error) {
+  throw new Error(`Error al consultar cédulas: ${error.message}`);
+}
+
+Si ocurre un error en la solicitud o el procesamiento, se lanza una excepción con un mensaje descriptivo.
+✅ Resumen funcional
+Este servicio:
+
+Recibe un token y una lista de cédulas.
+Hace una solicitud POST al servicio externo de la Registraduría.
+Procesa la respuesta, agrupando los datos por número de cédula.
+Retorna los datos agrupados o lanza un error si algo falla.
+
+
+

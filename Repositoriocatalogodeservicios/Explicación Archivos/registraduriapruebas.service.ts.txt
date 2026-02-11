@@ -1,0 +1,170 @@
+registraduriapruebas.service.ts
+
+Este código define el servicio RegistraduriapruebasService en NestJS, que contiene la lógica para consultar cédulas en el entorno de pruebas de la Registraduría. Vamos a explicarlo paso a paso:
+
+1. Importaciones
+
+
+
+TypeScript
+import { Injectable } from '@nestjs/common';
+
+Marca la clase como inyectable, lo que permite que NestJS la use como un proveedor (provider) y la inyecte en controladores u otros servicios.
+
+
+
+TypeScript
+import axios from 'axios';
+
+Importa Axios, una librería para hacer solicitudes HTTP. Aquí se usa para enviar una petición POST al servicio externo.
+
+
+
+TypeScript
+import { RegistraduriapruebasDto } from './dto/registraduriapruebas.dto';
+
+Importa el DTO que define la estructura esperada de los datos que se reciben para la consulta.
+
+
+
+TypeScript
+import * as https from 'https';
+
+Importa el módulo https de Node.js para crear un agente HTTPS personalizado, útil cuando el servidor tiene certificados no confiables (como en entornos de pruebas).
+2. Definición del servicio
+
+
+
+TypeScript
+@Injectable()
+export class RegistraduriapruebasService {
+
+Declara la clase del servicio como inyectable.
+Aquí se define el método principal consultarCedulas.
+3. Método consultarCedulas
+
+
+
+TypeScript
+async consultarCedulas(data: RegistraduriapruebasDto): Promise<any> {
+
+Método asíncrono que recibe un objeto data con token y cedulas.
+Devuelve una promesa con cualquier tipo de dato (Promise<any>), aunque sería ideal tiparlo mejor.
+4. Configuración de la solicitud
+
+
+
+TypeScript
+const url = 'https://busqa.fiscalia.col:7083/fgnanirestapi/v1/ani2/consulta';
+
+URL del servicio de pruebas de la Registraduría.
+
+
+
+TypeScript
+const auth = {
+  username: 'administrador',
+  password: '123',
+};
+
+Credenciales para autenticación básica HTTP.
+
+
+
+TypeScript
+const httpsAgent = new https.Agent({
+  rejectUnauthorized: false,
+});
+
+Crea un agente HTTPS que no rechaza certificados no válidos, útil en ambientes de pruebas donde el certificado puede no estar firmado por una CA confiable.
+
+
+
+TypeScript
+const payload = {
+  token: data.token,
+  cedulas: data.cedulas,
+};
+
+Construye el cuerpo de la solicitud con los datos recibidos.
+5. Petición HTTP con Axios
+
+
+
+TypeScript
+const response = await axios.post(url, payload, {
+  auth,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  httpsAgent,
+});
+
+Envía la solicitud POST al servicio externo con:
+Autenticación básica.
+Encabezado Content-Type.
+Agente HTTPS personalizado.
+6. Procesamiento de la respuesta
+
+
+
+TypeScript
+const rawData = response.data;
+
+Obtiene los datos crudos de la respuesta.
+
+
+
+TypeScript
+let consulta = Array.isArray(rawData.consulta)
+  ? rawData.consulta.map((item: any) => {
+      try {
+        return typeof item === 'string' ? JSON.parse(item) : item;
+      } catch {
+        return item;
+      }
+    })
+  : [];
+
+Verifica si consulta es un arreglo.
+Si algún elemento es un string con formato JSON, intenta convertirlo a objeto.
+Si falla el JSON.parse, lo deja tal cual.
+7. Agrupamiento por cédula
+
+
+
+TypeScript
+const agrupadoPorCedula: Record<string, any[]> = {};
+
+Crea un objeto para agrupar los resultados por número de cédula (nuip).
+
+
+
+TypeScript
+for (const item of consulta) {
+  const cedula = item.nuip;
+  if (!agrupadoPorCedula[cedula]) {
+    agrupadoPorCedula[cedula] = [];
+  }
+  agrupadoPorCedula[cedula].push(item);
+}
+
+Recorre cada resultado y lo agrupa por su nuip.
+8. Retorno y manejo de errores
+
+
+
+TypeScript
+return agrupadoPorCedula;
+
+Devuelve los resultados agrupados por cédula.
+
+
+
+TypeScript
+catch (error) {
+  throw new Error(`Error al consultar cédulas: ${error.message}`);
+}
+
+Si ocurre un error en la solicitud, lanza una excepción con un mensaje descriptivo.
+

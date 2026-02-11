@@ -1,0 +1,79 @@
+registraduriapruebas.controller.ts
+
+Este código define un controlador en NestJS que expone una ruta para consultar cédulas en el servicio de pruebas de la Registraduría. Vamos a desglosarlo por partes:
+
+1. Importaciones necesarias
+
+
+
+TypeScript
+import { Controller, Post, Body } from '@nestjs/common';
+
+Importa decoradores de NestJS para definir el controlador (@Controller), rutas tipo POST (@Post) y para recibir datos del cuerpo de la solicitud (@Body).
+
+
+
+TypeScript
+import { RegistraduriapruebasService } from './registraduriapruebas.service';
+
+Importa el servicio que contiene la lógica de negocio. El controlador delega la ejecución al servicio.
+
+
+
+TypeScript
+import { RegistraduriapruebasDto } from './dto/registraduriapruebas.dto';
+
+Importa el DTO que define la forma y tipo de los datos que se esperan en el cuerpo de la solicitud.
+
+
+TypeScript
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
+
+Importa decoradores de Swagger para generar documentación automática de la API.
+2. Decorador @ApiTags
+
+
+TypeScript
+@ApiTags('REGISTRADURIA / PRUEBAS (https://busqa.fiscalia.col:7083/fgnanirestapi/v1/ani2/consulta)')
+
+Agrupa este controlador bajo una etiqueta en la documentación Swagger.
+Ayuda a identificar claramente qué parte de la API corresponde al entorno de pruebas de la Registraduría.
+3. Definición del controlador
+
+
+TypeScript
+@Controller('registraduriapruebas')
+export class RegistraduriapruebasController {
+
+Define el controlador con la ruta base /registraduriapruebas.
+Todas las rutas dentro de esta clase estarán bajo ese prefijo.
+4. Constructor con inyección de dependencias
+
+
+
+TypeScript
+constructor(private readonly service: RegistraduriapruebasService) {}
+
+Inyecta el servicio RegistraduriapruebasService para que el controlador pueda usarlo.
+private readonly asegura que la instancia del servicio no se pueda modificar.
+5. Ruta POST para consultar cédulas
+
+
+
+TypeScript
+@Post('consulta')
+async consultar(@Body() data: RegistraduriapruebasDto) {
+  return await this.service.consultarCedulas(data);
+}
+
+Define una ruta POST en /registraduriapruebas/consulta.
+El método consultar recibe el cuerpo de la solicitud (@Body()) y lo valida contra el DTO RegistraduriapruebasDto.
+Luego llama al método consultarCedulas del servicio, pasando los datos recibidos.
+¿Qué hace este controlador?
+Expone una API REST para que otros sistemas puedan enviar un token y un arreglo de cédulas.
+Valida que los datos tengan la forma esperada (gracias al DTO).
+Delega la lógica de consulta al servicio correspondiente.
+Está documentado automáticamente con Swagger para facilitar pruebas y entendimiento.
+
+
+

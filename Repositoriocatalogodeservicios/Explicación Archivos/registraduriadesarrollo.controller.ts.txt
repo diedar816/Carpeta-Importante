@@ -1,0 +1,108 @@
+registraduriadesarrollo.controller.ts
+
+¡Perfecto! Vamos entonces con una explicación detallada y clara de este archivo:
+
+📄 Archivo: registraduriadesarrollo.controller.ts
+
+Este archivo define un controlador en NestJS. Un controlador se encarga de recibir las solicitudes HTTP que llegan al servidor (como un POST o GET) y redirigirlas al servicio correspondiente que contiene la lógica de negocio.
+
+🔹 ¿Qué hace este controlador?
+
+Maneja una solicitud POST en la ruta:
+
+/registraduriadesarrollo/consulta
+
+
+Cuando un cliente (como Postman, un navegador o una aplicación) hace una petición a esa ruta con un JSON en el cuerpo que contiene un token y una lista de cédulas, este controlador recibe esos datos y llama a un servicio que realiza la consulta a un sistema externo (la Registraduría).
+
+🔍 Línea por línea
+```ts
+
+import { Controller, Post, Body } from '@nestjs/common';
+
+- Importa herramientas básicas de NestJS:
+  - `Controller`: para declarar una clase como controlador.
+  - `Post`: para definir una ruta tipo POST.
+  - `Body`: para acceder al cuerpo de la solicitud.
+
+---
+
+#### ```ts
+import { RegistraduriadesarrolloService } from './registraduriadesarrollo.service';
+
+
+Importa el servicio que hace la lógica de consultar las cédulas en la Registraduría.
+
+```ts
+
+import { RegistraduriadesarrolloDto } from './dto/registraduriadesarrollo.dto';
+
+- Importa el DTO (Data Transfer Object), que define **cómo debe venir estructurado el JSON** que el cliente envía. Esto ayuda a validar que el cuerpo tenga el formato correcto.
+
+---
+
+#### ```ts
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
+
+
+Estos decoradores son para documentar el endpoint automáticamente con Swagger. Esto es útil para que otros desarrolladores vean cómo usarlo.
+
+```ts
+
+@ApiTags('REGISTRADURIA / DESARROLLO (...)')
+
+- Agrupa este controlador bajo una etiqueta en Swagger. Ayuda a organizar los endpoints por funcionalidad.
+
+---
+
+#### ```ts
+@Controller('registraduriadesarrollo')
+
+
+Declara la ruta base del controlador. Es decir, todas las rutas dentro de esta clase comenzarán con /registraduriadesarrollo.
+
+```ts
+
+constructor(private readonly service: RegistraduriadesarrolloService) {}
+
+- Inyecta el servicio que se va a usar dentro del controlador.
+- Gracias a esto, puedes llamar `this.service.consultarCedulas(...)` dentro del controlador.
+
+---
+
+#### ```ts
+@Post('consulta')
+
+
+Define un endpoint POST que responde a la ruta:
+
+/registraduriadesarrollo/consulta
+
+```ts
+
+async consultar(@Body() data: RegistraduriadesarrolloDto)
+
+- Define un método que:
+  - Se ejecuta cuando se hace un POST a `/consulta`.
+  - Recibe un objeto `data` que viene en el **body** de la solicitud y que debe tener la estructura definida en el DTO (`token` y `cedulas`).
+  - Es `async` porque hace una operación asíncrona (llamada a un API externa).
+
+---   'registraduriadesarrollo'
+
+
+#### ```ts
+return await this.service.consultarCedulas(data);
+
+
+Llama al método del servicio que hace la consulta real.
+
+Devuelve el resultado al cliente (normalmente, información de las cédulas agrupada).
+
+🧠 En resumen:
+Elemento	Propósito
+@Controller	Define el nombre base de la ruta.
+@Post('consulta')	Define el endpoint POST /consulta.
+@Body()	Extrae los datos del cuerpo de la solicitud.
+RegistraduriadesarrolloDto	Valida que los datos tengan estructura correcta.
+RegistraduriadesarrolloService	Contiene la lógica para consultar la Registraduría.
+@ApiTags, @ApiOperation	Documentan el endpoint en Swagger.

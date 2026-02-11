@@ -1,0 +1,75 @@
+Esri (Environmental Systems Research Institute).  Colombia. 
+
+Esri es una empresa estadounidense que desarrolla software de sistemas de información geográfica (SIG o GIS en inglés), y ArcGIS es su producto estrella. Fundada en 1969 por Jack y Laura Dangermond, Esri tiene su sede en Redlands, California.
+
+A veces se confunde el nombre por cómo se pronuncia (se dice "Esri", no "E-R-R-I"), pero oficialmente es Esri. ¿Te interesa algo específico de ArcGIS o de la empresa?
+
+Se solicita con la mesa de ayuda
+
+La tabla se convierte, en capa  y luego un mapa y se convierte en un visualweb
+
+Recolectar datos con un celular
+
+GDB  es una maletin que maneja capas y tablas con informacion
+
+ArcGIS Pro es una aplicación de escritorio.
+
+ArcGIS, tiene alguna compatibilidad con Google Maps?
+
+Google Sheets es compatible con ArcGIS
+
+Vesion 3.4
+
+ArcGisOnline, para trabajar en linea
+
+Cronograma de Cursos en linea
+
+https://www.arcgis.com/home/webmap/viewer.html?webmap, arcgis online para los interesados
+
+Rodrigo Abadia Mondragon
+9:48 a.m.
+Les comparto estos enlaces con tutoriales de ArcGIS Pro: https://doc.arcgis.com/en/
+https://pro.arcgis.com/es/pro-app/latest/get-started/introducing-arcgis-pro.htm
+https://www.youtube.com/watch?v=RU8r4SRGQxc&list=PLkMtpdwUewHHM8jEbW3EoiOx0CpmoMr3w
+
+
+https://www.arcgis.com/home/webmap/viewer.html?webmap,
+
+El ArcGIS pro tiene el mismo usuario del arcgis online
+
+
+Hay tipo de datos vectoriales, con puntos, líneas y polígonos.
+
+https://www.colombiaenmapas.gov.co/
+
+http://www.siac.gov.co/catalogo-de-mapas
+
+Calendario cursos: chrome-extension://efaidnbmnnnibpcajpcglclefindmkaj/https://www.esri.co/content/dam/distributor-restricted/esri-co/servicios-y-soporte/entrenamiento/nuevo-home/cronogramas/cronograma-multipais-2025-5.pdf
+
+Raster  es información satelital
+
+Información Tabular es una tabla.
+
+Información tabular
+
+magna sirgas
+
+Magna Sirgas Origen Nacional
+
+9377, es el magna sirgas a nivel nacional, utilizarlo siempre para que haya exacta referencia.
+
+https://drive.google.com/drive/folders/1ZuFySSk6U-9z8yWzurLisn0lNcrGygjJ?usp=drive_link
+Si tienen incovenientes me escriben al correo: rodrigo.abadia@fiscalia.gov.co
+
+Dato cuantitativo, es mismo color con diferente tonalidad
+
+Dato cualitativo, es diferente color.
+
+Vista móvil de dashboard
+
+Simbolos graduados es equivalente mas no igual a los mapas de calor
+
+
+
+
+

@@ -1,0 +1,130 @@
+sig.controller.ts
+
+Este código define el controlador del sistema SIG en NestJS, que expone un endpoint protegido por autenticación JWT para consultar datos judiciales. Vamos a desglosarlo por partes:
+
+🧩 Importaciones
+NestJS
+
+
+
+TypeScript
+import { Controller, Get, Post, UseGuards, Body } from '@nestjs/common';
+
+@Controller: define una clase como controlador.
+@Post, @Get: definen rutas HTTP.
+@UseGuards: aplica un guard (como autenticación).
+@Body: extrae el cuerpo de la solicitud.
+Swagger
+
+
+
+TypeScript
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiOkResponse,
+  ApiBearerAuth,
+  ApiBody
+} from '@nestjs/swagger';
+
+Decoradores para generar documentación automática de la API.
+Seguridad
+
+
+
+TypeScript
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
+Guard que protege las rutas usando autenticación JWT.
+Servicio y DTOs
+
+
+
+TypeScript
+import { SigService } from './sig.service';
+import { SigConsultaDto, SigRespuestaDto } from './dto/sig.dto';
+
+SigService: contiene la lógica de negocio.
+SigConsultaDto: datos que se reciben.
+SigRespuestaDto: datos que se devuelven.
+📌 Decoradores del controlador
+
+
+
+TypeScript
+@ApiTags('SIG / PRODUCCIÓN (http://10.1.6.60/sistema/webservice/ws_fusion_data_sig.php?wsdl)')
+@Controller('sig')
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth('JWT-auth')
+
+@ApiTags: agrupa este controlador en Swagger bajo la etiqueta SIG.
+@Controller('sig'): define la ruta base /sig.
+@UseGuards(JwtAuthGuard): protege todas las rutas del controlador con JWT.
+@ApiBearerAuth: indica que se requiere autenticación tipo Bearer en Swagger.
+🔧 Constructor
+
+
+
+TypeScript
+constructor(private readonly sigService: SigService) {}
+
+Inyecta el servicio SigService para usarlo dentro del controlador.
+🧪 Ruta comentada de prueba
+
+
+
+TypeScript
+/*
+@Get()
+...
+getSigInfo() {
+  return {
+    message: 'El sistema SIG está funcionando',
+    timestamp: new Date().toISOString(),
+  };
+}
+*/
+
+Esta ruta está comentada, pero sirve para verificar si el sistema SIG está en línea.
+Requiere autenticación JWT.
+Devuelve un mensaje y la hora actual.
+📤 Ruta POST: /sig/ConsultaAsignacion
+
+
+
+TypeScript
+@Post('ConsultaAsignacion')
+@ApiOperation({
+  summary: 'Consulta datos de una asignación en SIG',
+  description: 'Consulta una asignación judicial en el sistema SIG a partir de cédula e ID de asignación.',
+})
+@ApiBody({ type: SigConsultaDto })
+@ApiOkResponse({
+  description: 'Datos obtenidos exitosamente desde SIG',
+  type: SigRespuestaDto,
+})
+async consultarAsignacion(@Body() dto: SigConsultaDto) {
+  return await this.sigService.consultarDatosAsignacion(dto);
+}
+
+¿Qué hace esta ruta?
+Expone un endpoint POST en /sig/ConsultaAsignacion.
+Recibe un cuerpo con cedula e id_asignacion (definido en SigConsultaDto).
+Llama al método consultarDatosAsignacion del servicio SigService.
+Devuelve una respuesta estructurada como SigRespuestaDto.
+Swagger:
+@ApiOperation: describe la operación.
+@ApiBody: documenta el tipo de entrada.
+@ApiOkResponse: documenta el tipo de salida.
+✅ ¿Qué ventajas tiene este diseño?
+Modularidad: controlador separado del servicio.
+Seguridad: autenticación JWT aplicada globalmente.
+Documentación automática: Swagger describe claramente entradas y salidas.
+Validación: uso de DTOs para asegurar estructura de datos.
+
+
+
+/*
+*/
+

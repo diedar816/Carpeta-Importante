@@ -1,0 +1,112 @@
+send-sms.dto.ts
+
+Este código define varios DTOs (Data Transfer Objects) relacionados con el envío de mensajes SMS y la representación de sus estados. Vamos a explicarlo por partes:
+
+📤 SendSmsDto
+
+
+
+TypeScript
+export class SendSmsDto {
+  @ApiProperty({ example: 'XXXXX' })
+  from: string;
+
+  @ApiProperty({ type: [String], example: ['1234567890'] })
+  to: string[];
+
+  @ApiProperty({ example: 'Mensaje' })
+  text: string;
+
+  @ApiProperty({ example: 'SPANISH', required: false })
+  transliteration?: string;
+}
+
+Este DTO se usa para enviar un mensaje SMS. Contiene:
+
+from: remitente del mensaje (puede ser un nombre corto o identificador).
+to: lista de números de teléfono destino.
+text: contenido del mensaje.
+transliteration: opcional, indica si se debe aplicar una transliteración (por ejemplo, para adaptar caracteres especiales).
+Todos los campos están documentados con @ApiProperty para Swagger.
+
+📊 MessageStatusDto
+
+
+
+TypeScript
+export class MessageStatusDto {
+  @ApiProperty({ example: 1 })
+  groupId: number;
+
+  @ApiProperty({ example: 'PENDING' })
+  groupName: string;
+
+  @ApiProperty({ example: 7 })
+  id: number;
+
+  @ApiProperty({ example: 'PENDING_ENROUTE' })
+  name: string;
+
+  @ApiProperty({ example: 'Message sent to next instance' })
+  description: string;
+}
+
+
+Mostrar más líneas
+Este DTO representa el estado de un mensaje SMS. Incluye:
+
+groupId y groupName: agrupan estados similares (por ejemplo, "pendiente").
+id y name: identifican el estado específico.
+description: explica el estado (por ejemplo, "mensaje enviado a la siguiente instancia").
+📦 MessageDto
+
+
+
+TypeScript
+export class MessageDto {
+  @ApiProperty({ example: '1234567890' })
+  to: string;
+
+  @ApiProperty({ type: MessageStatusDto })
+  status: MessageStatusDto;
+
+  @ApiProperty({ example: '4568437704904331052900' })
+  messageId: string;
+
+  @ApiProperty({ example: 1 })
+  smsCount: number;
+}
+
+Este DTO representa un mensaje enviado, con:
+
+to: número de teléfono destino.
+status: estado del mensaje (objeto MessageStatusDto).
+messageId: identificador único del mensaje.
+smsCount: cantidad de SMS enviados (puede ser >1 si el mensaje fue dividido por longitud).
+📬 SendSmsResponseDto
+
+
+
+TypeScript
+export class SendSmsResponseDto {
+  @ApiProperty({ type: [MessageDto] })
+  messages: MessageDto[];
+}
+
+Este DTO representa la respuesta al enviar uno o varios SMS. Contiene:
+
+messages: lista de objetos MessageDto, cada uno con información del mensaje enviado y su estado.
+✅ ¿Para qué sirve todo esto?
+Validación: asegura que los datos enviados y recibidos tienen la forma esperada.
+Documentación automática: Swagger genera una interfaz clara para probar y entender la API.
+Tipado fuerte: facilita el desarrollo y mantenimiento del backend.
+
+La transliteración es el proceso de convertir letras o caracteres de un sistema de escritura a otro, manteniendo la pronunciación lo más cercana posible.
+
+📌 Ejemplo práctico:
+Supongamos que tienes una palabra en griego:
+Καλημέρα (que significa "Buenos días").
+
+Si la transliteras al alfabeto latino, se convierte en:
+Kaliméra
+No estás traduciendo el significado, sino representando los sonidos con letras de otro alfabeto.

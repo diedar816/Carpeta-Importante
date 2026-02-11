@@ -1,0 +1,251 @@
+App.tsx
+
+// Importación de hooks y recursos necesarios
+import { useState } from 'react' // Importa el hook useState para manejar el estado
+import reactLogo from './assets/react.svg' // Importa el logo de React desde los assets
+import viteLogo from '/vite.svg' // Importa el logo de Vite desde la ruta pública
+import './App.css' // Importa el archivo de estilos CSS para la aplicación
+
+// Definición del componente principal 'App'
+function App() {
+  // Declaración de estado 'count' inicializado en 0
+  const [count, setCount] = useState(0)
+
+  return (
+    <>
+      {/* Contenedor principal de los logos */}
+      <div>
+        {/* Enlace al sitio web de Vite */}
+        <a href="https://vite.dev" target="_blank">
+          <img src={viteLogo} className="logo" alt="Vite logo" /> {/* Muestra el logo de Vite */}
+        </a>
+        {/* Enlace al sitio web de React */}
+        <a href="https://react.dev" target="_blank">
+          <img src={reactLogo} className="logo react" alt="React logo" /> {/* Muestra el logo de React */}
+        </a>
+      </div>
+      
+      {/* Título de la aplicación */}
+      <h1>Vite + React</h1>
+      
+      {/* Contenedor para el botón */}
+      <div className="card">
+        {/* Botón que incrementa el valor de 'count' cuando se hace clic */}
+        <button onClick={() => setCount((count) => count + 1)}>
+          count is {count} {/* Muestra el valor actual de 'count' */}
+        </button>
+        {/* Instrucción de edición para probar Hot Module Replacement (HMR) */}
+        <p>
+          Edit <code>src/App.tsx</code> and save to test HMR
+        </p>
+      </div>
+      
+      {/* Mensaje adicional con instrucciones */}
+      <p className="read-the-docs">
+        Click on the Vite and React logos to learn more
+      </p>
+    </>
+  )
+}
+
+// Exportación del componente App como el valor predeterminado
+export default App
+
+
+App.css
+
+/* Estilos para el contenedor principal con id 'root' */
+#root {
+  max-width: 1280px; /* Limita el ancho máximo del contenedor a 1280px */
+  margin: 0 auto; /* Centra el contenedor horizontalmente */
+  padding: 2rem; /* Añade un padding de 2rem (espacio interior) alrededor del contenedor */
+  text-align: center; /* Centra el texto dentro del contenedor */
+}
+
+/* Estilos para las imágenes con la clase 'logo' */
+.logo {
+  height: 6em; /* Establece la altura de las imágenes a 6em */
+  padding: 1.5em; /* Añade un padding de 1.5em alrededor de las imágenes */
+  will-change: filter; /* Indica que el valor de la propiedad 'filter' será modificado, ayudando a optimizar el rendimiento */
+  transition: filter 300ms; /* Aplica una transición suave de 300ms a la propiedad 'filter' */
+}
+
+/* Efecto cuando el usuario pasa el mouse sobre las imágenes con la clase 'logo' */
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa); /* Aplica un sombreado (drop-shadow) de color azul con una opacidad suave cuando se pasa el mouse */
+}
+
+/* Efecto específico cuando el usuario pasa el mouse sobre la imagen con la clase 'react' */
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa); /* Aplica un sombreado de color verde claro (React) con una opacidad suave cuando se pasa el mouse */
+}
+
+/* Definición de la animación 'logo-spin' para girar las imágenes */
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg); /* Comienza sin rotación */
+  }
+  to {
+    transform: rotate(360deg); /* Rota 360 grados */
+  }
+}
+
+/* Estilos condicionales para los enlaces cuando el usuario prefiere no tener animaciones */
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: logo-spin infinite 20s linear; /* Aplica la animación 'logo-spin' de forma infinita y con una duración de 20 segundos para la segunda imagen de logo */
+  }
+}
+
+/* Estilos para las tarjetas con la clase 'card' */
+.card {
+  padding: 2em; /* Añade un padding de 2em alrededor del contenido de las tarjetas */
+}
+
+/* Estilo para el texto con la clase 'read-the-docs' */
+.read-the-docs {
+  color: #888; /* Establece el color del texto a un gris claro (#888) */
+}
+
+
+index.css
+
+/* Estilos globales aplicados a todo el documento */
+:root {
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif; /* Establece la fuente base para todo el documento (fuentes del sistema y segundas opciones) */
+  line-height: 1.5; /* Define la altura de línea para facilitar la legibilidad */
+  font-weight: 400; /* Establece un peso de fuente normal (400) por defecto */
+
+  color-scheme: light dark; /* Indica que la página soporta tanto el esquema de colores claro como oscuro */
+  color: rgba(255, 255, 255, 0.87); /* Establece el color del texto principal con una opacidad del 87% */
+  background-color: #242424; /* Establece el color de fondo como un gris oscuro */
+
+  font-synthesis: none; /* Desactiva la síntesis de fuentes (como la negrita o cursiva) para fuentes no disponibles */
+  text-rendering: optimizeLegibility; /* Optimiza la legibilidad del texto */
+  -webkit-font-smoothing: antialiased; /* Mejora el suavizado de las fuentes en navegadores WebKit (como Safari) */
+  -moz-osx-font-smoothing: grayscale; /* Mejora el suavizado de las fuentes en macOS */
+}
+
+/* Estilos para los enlaces 'a' */
+a {
+  font-weight: 500; /* Establece el peso de la fuente a semi-negrita */
+  color: #646cff; /* Establece el color del enlace a un azul suave */
+  text-decoration: inherit; /* Elimina cualquier decoración de texto, como subrayado, heredando del estilo por defecto */
+}
+
+/* Estilos cuando el usuario pasa el mouse sobre un enlace */
+a:hover {
+  color: #535bf2; /* Cambia el color del enlace a un tono de azul más oscuro cuando se pasa el mouse */
+}
+
+/* Estilos para el cuerpo de la página 'body' */
+body {
+  margin: 0; /* Elimina el margen por defecto */
+  display: flex; /* Aplica el modelo de diseño Flexbox */
+  place-items: center; /* Centra el contenido tanto vertical como horizontalmente */
+  min-width: 320px; /* Establece un ancho mínimo de 320px para la página */
+  min-height: 100vh; /* Establece una altura mínima de la vista (viewport) del 100% */
+}
+
+/* Estilos para los títulos h1 */
+h1 {
+  font-size: 3.2em; /* Establece el tamaño de la fuente de los h1 a 3.2 veces el tamaño de la fuente base */
+  line-height: 1.1; /* Define la altura de línea a 1.1 para mayor compacidad */
+}
+
+/* Estilos para los botones */
+button {
+  border-radius: 8px; /* Hace que los bordes del botón sean redondeados con un radio de 8px */
+  border: 1px solid transparent; /* Establece un borde transparente para el botón por defecto */
+  padding: 0.6em 1.2em; /* Añade padding alrededor del contenido del botón (vertical y horizontal) */
+  font-size: 1em;
+
+main.tsx
+
+// Importación de 'StrictMode' desde React. Esto es un envoltorio que activa comprobaciones adicionales de desarrollo.
+import { StrictMode } from 'react'
+
+// Importa la función 'createRoot' de 'react-dom/client' para trabajar con el nuevo API de React 18 para manejar el renderizado.
+import { createRoot } from 'react-dom/client'
+
+// Importación de los estilos globales definidos en 'index.css'
+import './index.css'
+
+// Importa el componente principal 'App' desde el archivo 'App.tsx'
+import App from './App.tsx'
+
+// Usando 'createRoot' para crear y renderizar el componente raíz dentro de un elemento con id 'root'.
+// Este método se usa en React 18 para habilitar características como el modo concurrente y mejorar el rendimiento.
+createRoot(document.getElementById('root')!).render(
+  <StrictMode> {/* 'StrictMode' envuelve a la aplicación para realizar comprobaciones adicionales en desarrollo */}
+    <App /> {/* El componente 'App' es el componente principal de la aplicación */}
+  </StrictMode>,
+)
+
+vite-env.dts
+
+/// <reference types="vite/client" />
+
+.gitignore
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+index.html
+
+<!doctype html> <!-- Declara el tipo de documento como HTML5, es la primera línea que debe estar en un archivo HTML -->
+<html lang="en"> <!-- Define el idioma del documento como inglés (en). Esto ayuda a los motores de búsqueda y a la accesibilidad -->
+  <head> <!-- Inicio de la sección <head>, donde se colocan metadatos, enlaces a hojas de estilo, scripts, etc. -->
+    <meta charset="UTF-8" /> <!-- Define la codificación de caracteres como UTF-8, que es un estándar ampliamente utilizado para representar caracteres -->
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" /> <!-- Define el ícono del sitio que aparecerá en la pestaña del navegador (en formato SVG) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- Establece las configuraciones de la vista en dispositivos móviles (escala inicial y ancho igual al del dispositivo) -->
+    <title>Vite + React + TS</title> <!-- Define el título de la página que aparecerá en la pestaña del navegador -->
+  </head>
+  <body> <!-- Inicio de la sección <body>, donde se coloca el contenido visible de la página -->
+    <div id="root"></div> <!-- Un contenedor <div> con el id "root", donde se montará la aplicación React -->
+    <script type="module" src="/src/main.tsx"></script> <!-- Carga el archivo JavaScript/TypeScript principal (main.tsx), el cual se encarga de renderizar la aplicación React -->
+  </body>
+</html>
+
+vite.config.ts
+
+// Importa la función 'defineConfig' desde el paquete 'vite'. Esto se usa para definir la configuración de Vite de forma tipada y autocompletada.
+import { defineConfig } from 'vite'
+
+// Importa el plugin de React para Vite, usando 'react-swc', que es una versión más rápida basada en SWC (un compilador de JavaScript).
+import react from '@vitejs/plugin-react-swc'
+
+// https://vite.dev/config/  -> Enlace a la documentación de configuración de Vite (se puede ver en el navegador para más detalles)
+
+// Se exporta la configuración de Vite usando la función 'defineConfig' para asegurar que la configuración sea reconocida correctamente por Vite.
+export default defineConfig({
+  plugins: [react()], // Aquí se agrega el plugin de React con SWC a la configuración de Vite. Este plugin habilita el soporte para JSX y optimiza la compilación de código React.
+})
+
+
+
+
+
+

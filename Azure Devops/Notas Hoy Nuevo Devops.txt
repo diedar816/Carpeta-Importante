@@ -1,0 +1,39 @@
+Nosotros solo trabajamos con el Bug Calidad.
+
+Epicas no son muy comunes
+
+Modificación de base de datos, cuando el usuario necesita modificación de la información, por obligación legal.
+
+No Funcional pueden nacer por el proceso de construcción del software, es algo que no depende del usuario.
+
+Solicitudes formales de usuarios de la Fiscalía, solicitud de creación de nuevos sistemas de información, de una solicitud viene una historia de usuario y luego vienen tareas, deben venir en Formato F33 y solo nos entendemos es con el Bug de Calidad.
+
+Task  las tareas se asignan sin formato y solo se asignan por el sistema Devops. Las tareas ayudan a solucionar el gran requerimiento padre. Las tareas se pueden hacer sin ser necesariamente un jefe.
+
+La persona se puede asignar una misma tarea.
+
+Test Case(Se vera mas adelante):
+
+User Story puede ser la modificación o creación de un solo sistema... Entonces un F33, desemboca en uno o mas F29, que determinan las Historias de Usuario.
+
+F33 lo crea el área de requerimientos.  El analista de requerimientos crea el F29.
+
+La tarea solo se asigna a un solo usuario. Luego se hacen la tareas después de las historias de usuario.
+
+F33 pasa de ANALISIS A aprobación TÉCNICA.
+
+fOLLOW ES EL BOTON QUE DA SEGUIMIENTO DE UN CASO. ES MUY BUENO.
+
+
+La historia de Usuario es Primero y es Fundamental.No debe superar de 2 días.
+
+La aprobación técnica quien la hace???Pruebas.
+
+
+
+
+
+
+
+
+

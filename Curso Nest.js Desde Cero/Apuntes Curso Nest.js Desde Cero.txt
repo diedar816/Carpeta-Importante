@@ -1,0 +1,416 @@
+git add ApuntesNestJS.txt
+git commit -m "Agrego sección sobre controladores"
+git push
+
+Minuto 12 (Archivos Apps)
+
+Los módulos lo que hacen es agrupar rutas con sus funcionalidades incorporadas.
+
+app.module.ts en nest.js
+
+En NestJS, el archivo app.module.ts es uno de los archivos más importantes de cualquier aplicación. Es el módulo raíz de tu aplicación — el que Nest usa como punto de entrada para construir y organizar el resto de los componentes.
+
+✅ ¿Qué es un módulo en NestJS?
+Un módulo en NestJS es una clase que organiza código relacionado en un mismo lugar: controladores, servicios, otros módulos, etc. Sirve para mantener el código limpio y modular.
+
+📁 ¿Para qué sirve app.module.ts?
+app.module.ts define el módulo principal de la aplicación, y le dice a NestJS:
+
+Qué controladores usar
+
+Qué servicios usar (providers)
+
+Qué otros módulos cargar
+
+Es como el "centro de operaciones" donde se configura lo esencial.
+
+🧠 Ejemplo básico de app.module.ts
+ts
+Copiar
+Editar
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+
+@Module({
+  imports: [],              // Aquí importás otros módulos
+  controllers: [AppController],  // Aquí definís los controladores
+  providers: [AppService],       // Aquí los servicios o lógica de negocio
+})
+export class AppModule {}
+🧩 ¿Por qué es importante?
+Es el punto de inicio cuando Nest arranca la app.
+
+Todos los demás módulos terminan conectándose desde aquí (directa o indirectamente).
+
+Sin AppModule, NestJS no sabría qué cargar al iniciar.
+
+el app-module.ts es llamado por el main.ts
+
+Minuto 15, donde se crean las rutas es en el app.controller.ts
+
+El archivo **app.controller.ts** en NestJS define el controlador principal de la aplicación, y su rol es manejar las solicitudes HTTP que llegan a tu aplicación.
+
+✅ ¿Qué es un controlador en NestJS?
+Un controlador (controller):
+
+Recibe las solicitudes del cliente (como peticiones GET, POST, etc.)
+
+Llama a servicios o lógica de negocio para procesarlas
+
+Devuelve una respuesta
+
+En resumen: es la capa que se encarga de responder a las rutas de tu API.
+
+🧠 Ejemplo básico de app.controller.ts
+ts
+Copiar
+Editar
+import { Controller, Get } from '@nestjs/common';
+import { AppService } from './app.service';
+
+@Controller()
+export class AppController {
+  constructor(private readonly appService: AppService) {}
+
+  @Get()
+  getHello(): string {
+    return this.appService.getHello();
+  }
+}
+🔍 ¿Qué hace ese código?
+@Controller() ➜ Marca la clase como controlador. Puede tener un path (como @Controller('productos')).
+
+@Get() ➜ Define una ruta HTTP GET en /.
+
+getHello() ➜ Es el método que maneja la solicitud. Aquí llama a un método del servicio (appService.getHello()).
+
+Entonces, cuando alguien accede a http://localhost:3000/, este controlador responde.
+
+🧩 En resumen:
+Archivo	Rol
+app.module.ts	Punto central que conecta controladores y servicios
+app.controller.ts	Maneja rutas y solicitudes HTTP
+app.service.ts	Contiene la lógica de negocio (lo que no es directamente HTTP)
+
+¿Te gustaría ver cómo crear tu propio controlador personalizado, como por ejemplo uno para manejar productos o usuarios?
+
+Que es app.service.ts
+
+ChatGPT Plus
+Perfecto, ¡vamos con el siguiente archivo clave! 🔍
+
+✅ ¿Qué es app.service.ts en NestJS?
+El archivo **app.service.ts** define un servicio, que en NestJS representa la lógica de negocio de la aplicación. Los servicios se encargan de hacer cosas como:
+
+Acceder a una base de datos
+
+Calcular o procesar datos
+
+Manejar operaciones de negocio
+
+Servir como intermediario entre controladores y datos
+
+🧠 ¿Por qué usar un servicio?
+La idea en NestJS (y en buenas prácticas de desarrollo) es mantener separados los roles:
+
+El controlador maneja las rutas HTTP y las respuestas.
+
+El servicio contiene la lógica real: qué hacer con esos datos.
+
+Esto hace tu código más limpio, reutilizable y fácil de probar.
+
+📁 Ejemplo básico de app.service.ts
+ts
+Copiar
+Editar
+import { Injectable } from '@nestjs/common';
+
+@Injectable()
+export class AppService {
+  getHello(): string {
+    return '¡Hola desde el servicio!';
+  }
+}
+@Injectable() ➜ Le dice a NestJS que esta clase puede ser inyectada en otras partes, como los controladores.
+
+getHello() ➜ Es un método que el controlador puede llamar para obtener un valor.
+
+🔗 ¿Cómo se conecta con app.controller.ts?
+En el controlador (app.controller.ts) se "inyecta" el servicio:
+
+ts
+Copiar
+Editar
+constructor(private readonly appService: AppService) {}
+Y luego se usa:
+
+ts
+Copiar
+Editar
+@Get()
+getHello(): string {
+  return this.appService.getHello(); // Llama al servicio
+}
+🧩 En resumen:
+Archivo	Rol
+app.module.ts	Configura la aplicación y registra servicios y controladores
+app.controller.ts	Maneja las rutas y peticiones HTTP
+app.service.ts	Contiene la lógica de negocio de la app
+
+Que es app.controller.spec.ts
+
+¡Muy buena pregunta! 🧪
+
+El archivo **app.controller.spec.ts** es un archivo de pruebas (tests). En NestJS (y en general en TypeScript con Jest), los archivos .spec.ts están diseñados para probar que tu código funciona como se espera.
+
+✅ ¿Qué es app.controller.spec.ts?
+Es un archivo que prueba el comportamiento del AppController, asegurándose de que las funciones del controlador:
+
+Devuelvan lo que deben
+
+Llamen correctamente a los servicios
+
+Manejen bien la lógica
+
+Es parte de la programación orientada a pruebas (TDD o simplemente pruebas unitarias).
+
+🧠 ¿Qué contiene?
+Un ejemplo típico se ve así:
+
+ts
+Copiar
+Editar
+import { Test, TestingModule } from '@nestjs/testing';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+
+describe('AppController', () => {
+  let appController: AppController;
+
+  beforeEach(async () => {
+    const app: TestingModule = await Test.createTestingModule({
+      controllers: [AppController],
+      providers: [AppService],
+    }).compile();
+
+    appController = app.get<AppController>(AppController);
+  });
+
+  describe('getHello', () => {
+    it('should return "¡Hola desde el servicio!"', () => {
+      expect(appController.getHello()).toBe('¡Hola desde el servicio!');
+    });
+  });
+});
+
+
+que es un decorador en nest.js
+
+ChatGPT dijo:
+En NestJS, un decorador es una función especial que se utiliza para anotar y configurar clases, métodos, propiedades o parámetros. Está basado en los decoradores de TypeScript y es una parte clave del enfoque de programación orientada a metadatos que usa NestJS (muy influenciado por Angular).
+
+¿Para qué se usan los decoradores en NestJS?
+Sirven para:
+
+Declarar qué tipo de clase estás creando (controlador, servicio, módulo, etc.).
+
+Configurar rutas, middlewares, pipes, interceptors, etc.
+
+Inyectar dependencias.
+
+Obtener datos del request o response.
+
+Ejemplos de decoradores comunes en NestJS:
+@Controller()
+Declara una clase como un controlador:
+
+ts
+Copiar
+Editar
+@Controller('users')
+export class UsersController {}
+@Get(), @Post(), @Put(), @Delete()
+Declaran métodos que responden a rutas HTTP específicas:
+
+ts
+Copiar
+Editar
+@Get()
+getAllUsers() {
+  return 'Todos los usuarios';
+}
+@Injectable()
+Indica que una clase puede ser inyectada como dependencia:
+
+ts
+Copiar
+Editar
+@Injectable()
+export class UsersService {}
+@Body(), @Param(), @Query(), @Req(), @Res()
+Extraen información del request:
+
+ts
+Copiar
+Editar
+@Post()
+createUser(@Body() body) {
+  return body;
+}
+@Module()
+Define un módulo de la aplicación:
+
+ts
+Copiar
+Editar
+@Module({
+  controllers: [UsersController],
+  providers: [UsersService],
+})
+export class UsersModule {}
+En resumen:
+
+Un decorador en NestJS es una forma de añadir metadatos y 
+configuración a tu código, lo que permite que el framework lo 
+interprete y actúe en consecuencia.
+
+Ques es typescript en nest,js
+
+ChatGPT dijo:
+TypeScript es el lenguaje principal que se usa para desarrollar aplicaciones con NestJS.
+
+¿Qué es TypeScript?
+TypeScript es un superconjunto de JavaScript creado por Microsoft que añade tipado estático y otras características de programación orientada a objetos, como interfaces, clases, decoradores, genéricos, etc. Todo código TypeScript se transpila a JavaScript para que pueda ejecutarse en Node.js o en el navegador.
+
+¿Por qué NestJS usa TypeScript?
+NestJS está diseñado para aprovechar al máximo TypeScript porque:
+
+Facilita la arquitectura escalable y mantenible: con clases, módulos, interfaces y tipado fuerte.
+
+Ayuda en el desarrollo con autocompletado, detección temprana de errores y documentación automática.
+
+Permite usar decoradores, que son fundamentales para la configuración en NestJS.
+
+Fomenta buenas prácticas y estructuras claras, como en frameworks de frontend (Angular, por ejemplo).
+
+Ejemplo de TypeScript en NestJS
+ts
+Copiar
+Editar
+import { Controller, Get } from '@nestjs/common';
+
+@Controller('hello')
+export class HelloController {
+  @Get()
+  sayHello(): string {
+    return 'Hola desde NestJS con TypeScript';
+  }
+}
+En este código:
+
+sayHello(): string usa TypeScript para decir que la función retorna un string.
+
+@Controller y @Get son decoradores que usan capacidades avanzadas del lenguaje.
+
+En resumen:
+TypeScript es el lenguaje que le da a NestJS su poder, estructura y características modernas. NestJS no es 
+compatible directamente con JavaScript puro en todos sus aspectos porque depende de decoradores y tipado, 
+pero sí se puede usar con JavaScript básico si se configura de forma especial (aunque no es lo recomendado).
+
+En NestJS, TypeORM es una de las bibliotecas más populares que se usa como ORM (Object Relational Mapper) para interactuar con bases de datos relacionales como PostgreSQL, MySQL, SQLite, SQL Server, entre otros.
+
+¿Qué es un ORM?
+Un ORM permite trabajar con una base de datos usando clases y objetos en lugar de escribir consultas SQL manualmente. Transforma las filas de una tabla en objetos de tu aplicación.
+
+¿Qué es TypeORM?
+TypeORM es un ORM escrito en TypeScript, compatible con NestJS, que permite:
+
+Definir entidades como clases.
+
+Crear relaciones entre tablas (OneToMany, ManyToOne, etc.).
+
+Ejecutar consultas usando métodos en lugar de SQL puro.
+
+Sincronizar la estructura de las entidades con la base de datos.
+
+Soporta migraciones, transacciones y repositorios personalizados.
+
+¿Cómo se usa TypeORM en NestJS?
+Instalación:
+
+bash
+Copiar
+Editar
+npm install --save @nestjs/typeorm typeorm mysql2
+(O reemplaza mysql2 por pg, sqlite, etc., según tu base de datos.)
+
+Configuración en el módulo principal:
+
+ts
+Copiar
+Editar
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+
+@Module({
+  imports: [
+    TypeOrmModule.forRoot({
+      type: 'mysql',
+      host: 'localhost',
+      port: 3306,
+      username: 'root',
+      password: 'password',
+      database: 'mi_base_de_datos',
+      entities: [__dirname + '/**/*.entity{.ts,.js}'],
+      synchronize: true, // solo para desarrollo
+    }),
+  ],
+})
+export class AppModule {}
+Definir una entidad:
+
+ts
+Copiar
+Editar
+import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+
+@Entity()
+export class Usuario {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column()
+  nombre: string;
+
+  @Column()
+  email: string;
+}
+Usar el repositorio en un servicio:
+
+ts
+Copiar
+Editar
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Usuario } from './usuario.entity';
+
+@Injectable()
+export class UsuarioService {
+  constructor(
+    @InjectRepository(Usuario)
+    private usuarioRepo: Repository<Usuario>,
+  ) {}
+
+  findAll(): Promise<Usuario[]> {
+    return this.usuarioRepo.find();
+  }
+}
+En resumen:
+TypeORM en NestJS es la herramienta que te permite manejar la base de datos de forma orientada a objetos, escribiendo menos SQL y manteniendo el código limpio y organizado.
+
+¿Quieres que te prepare un ejemplo básico de CRUD con NestJS y TypeORM?
+
+
+

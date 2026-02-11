@@ -1,0 +1,40 @@
+app.service.ts
+
+Aquí tienes la explicación detallada del archivo app.service.ts que compartiste:
+
+📦 Importación
+
+
+
+TypeScript
+import { Injectable } from '@nestjs/common';
+
+Injectable: Decorador que indica que esta clase puede ser inyectada como dependencia en otros componentes de NestJS (como controladores o servicios).
+🧠 Definición del servicio
+
+
+
+TypeScript
+@Injectable()
+export class AppService {
+
+Se define la clase AppService como un servicio inyectable.
+Los servicios en NestJS se utilizan para encapsular lógica de negocio o procesamiento que puede ser reutilizado en distintos lugares de la aplicación.
+📨 Método getHello()
+
+
+
+TypeScript
+getHello(): string {
+  return 'Hello World!';
+}
+
+Este método simplemente retorna el string "Hello World!".
+Es llamado desde el controlador principal (AppController) cuando se accede a la ruta raíz (/).
+🧩 Resumen funcional
+Este servicio es el más básico posible y sirve como ejemplo o punto de partida. En una aplicación real, aquí podrías incluir lógica como:
+
+Consultas a base de datos.
+Llamadas a APIs externas.
+Procesamiento de datos.
+Funciones reutilizables por varios controladores.

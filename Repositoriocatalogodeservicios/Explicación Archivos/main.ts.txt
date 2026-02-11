@@ -1,0 +1,201 @@
+main.ts
+
+Aquí tienes una explicación detallada paso a paso de lo que hace este archivo de arranque (main.ts) en una aplicación NestJS:
+
+🔧 Importaciones
+
+
+
+TypeScript
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { Logger } from '@nestjs/common';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+
+NestFactory: Utilizado para crear la instancia principal de la aplicación NestJS.
+AppModule: Módulo raíz de la aplicación, donde se agrupan todos los módulos, controladores y servicios.
+Logger: Herramienta de NestJS para registrar mensajes en consola.
+SwaggerModule & DocumentBuilder: Utilizados para generar y configurar la documentación Swagger de la API.
+🚀 Función bootstrap()
+
+
+
+TypeScript
+async function bootstrap() {
+
+Esta función se ejecuta al iniciar la aplicación. Dentro de ella se configura y lanza el servidor NestJS.
+
+🏗️ Creación de la aplicación
+
+
+
+TypeScript
+const app = await NestFactory.create(AppModule);
+
+Se crea la instancia de la aplicación usando el módulo raíz AppModule.
+
+📋 Configuración del logger
+
+
+
+TypeScript
+const logger = new Logger('Bootstrap');
+app.useLogger(logger);
+
+Se crea un logger personalizado con el contexto 'Bootstrap'.
+Se asigna este logger a la aplicación para que todos los logs usen este formato.
+📚 Configuración de Swagger
+
+
+
+TypeScript
+const swaggerConfig = new DocumentBuilder()
+  .setTitle('Sistema para el inventario de APIs de las FGN')
+  .setDescription('Documentación del sistema de inventario de APIs de la FGN')
+  .setVersion('1.0')
+  .addBearerAuth({ ... }, 'JWT-auth')
+  .build();
+
+Se define el título, descripción y versión de la documentación.
+Se agrega autenticación tipo Bearer JWT para proteger los endpoints en Swagger.
+
+La autenticación tipo Bearer JWT (JSON Web Token) es un mecanismo de autenticación basado en tokens que se utiliza comúnmente en APIs modernas y aplicaciones web.
+
+🔐 ¿Qué es un token Bearer JWT?
+
+JWT (JSON Web Token) es un token compacto y seguro que representa información entre dos partes.
+
+Se utiliza para autenticar usuarios sin necesidad de enviar credenciales (usuario/contraseña) en cada petición.
+
+El token se incluye en el header de autorización de cada solicitud HTTP.
+
+🧾 ¿Cómo se ve una autenticación Bearer?
+
+En una petición HTTP, el JWT se envía así:
+
+Authorization: Bearer <TOKEN>
+
+
+Ejemplo real:
+
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6...
+
+🧱 Estructura de un JWT
+
+Un JWT tiene tres partes separadas por puntos (.):
+
+HEADER.PAYLOAD.SIGNATURE
+
+
+Header: información del algoritmo y tipo de token.
+
+Payload: los datos (como el userId, rol, exp de expiración, etc.)
+
+Signature: una firma digital que garantiza que el token no ha sido alterado.
+
+🛡️ ¿Cómo funciona la autenticación Bearer JWT?
+
+🔑 El usuario se logea (usuario/contraseña).
+
+🖥️ El backend genera un JWT y lo envía al cliente.
+
+📲 El cliente guarda el token (por ejemplo, en localStorage o en una app móvil).
+
+📤 En cada solicitud, el cliente incluye el JWT en el header:
+
+Authorization: Bearer <TOKEN>
+
+
+🔍 El backend verifica el JWT:
+
+Firma válida
+
+No expirado
+
+Datos correctos
+
+✅ Si es válido, se permite el acceso; si no, se rechaza con 401 Unauthorized.
+
+✅ Ventajas
+
+Stateless (no requiere sesiones en el servidor).
+
+Escalable.
+
+Compatible con microservicios y SPAs (Single Page Applications).
+
+Rápido y seguro si se usa correctamente (HTTPS obligatorio).
+
+⚠️ Recomendaciones
+
+Usa HTTPS siempre. El JWT viaja por la red y debe ir cifrado.
+
+Establece expiración del token (exp).
+
+Evita poner información sensible en el payload (porque el token puede ser decodificado aunque no alterado).
+
+Revoca tokens si hay cambio de contraseña o cierre de sesión.
+
+📄 Creación del documento Swagger
+
+
+
+TypeScript
+const document = SwaggerModule.createDocument(app, swaggerConfig);
+
+Genera el documento Swagger con base en la configuración y los decoradores @ApiProperty, @ApiTags, etc., definidos en los DTOs y controladores.
+
+🌐 Configuración del endpoint /docs
+
+
+
+TypeScript
+SwaggerModule.setup('docs', app, document, {
+  customSiteTitle: 'Sistema para el inventario de APIs de la FGN',
+  swaggerOptions: { persistAuthorization: true },
+});
+
+Se expone la documentación Swagger en la ruta /docs.
+Se personaliza el título del sitio.
+Se mantiene el token JWT en la interfaz Swagger incluso después de recargar.
+🔌 Configuración del puerto
+
+
+
+TypeScript
+const port = parseInt(process.env.PORT ?? '', 10) || 3000;
+
+Se obtiene el puerto desde la variable de entorno PORT.
+Si no está definida, se usa el puerto 3000 por defecto.
+🟢 Inicio del servidor
+
+
+
+TypeScript
+await app.listen(port);
+
+La aplicación comienza a escuchar peticiones en el puerto configurado.
+
+📝 Mensajes en consola
+
+
+
+TypeScript
+logger.log(`Server running on port ${port}...`);
+logger.log(`Swagger Documentacion disponible en http://localhost:${port}/docs`);
+
+Se registran mensajes en consola indicando que el servidor está corriendo y dónde se puede acceder a la documentación Swagger.
+
+✅ Ejecución de la función
+
+
+
+TypeScript
+void bootstrap();
+
+Se llama a la función bootstrap() para iniciar la aplicación.
+
+
+
+
+

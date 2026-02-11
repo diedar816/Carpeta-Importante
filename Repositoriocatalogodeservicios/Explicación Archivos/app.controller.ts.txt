@@ -1,0 +1,51 @@
+app.controller.ts
+
+Aquí tienes la explicación detallada del código que compartiste:
+
+📦 Importaciones
+
+
+
+TypeScript
+import { Controller, Get } from '@nestjs/common';
+import { AppService } from './app.service';
+
+Controller: Decorador que indica que la clase es un controlador de rutas HTTP.
+Get: Decorador que define un endpoint HTTP de tipo GET.
+AppService: Servicio que contiene la lógica de negocio que será utilizada por el controlador.
+🚪 Definición del controlador
+
+
+TypeScript
+@Controller()
+export class AppController {
+
+El decorador @Controller() sin argumentos indica que este controlador maneja la ruta raíz (/).
+La clase AppController será responsable de manejar las solicitudes que lleguen a esa ruta.
+🔧 Inyección del servicio
+
+
+
+TypeScript
+constructor(private readonly appService: AppService) {}
+
+Se inyecta el servicio AppService en el controlador mediante el constructor.
+Esto permite acceder a los métodos definidos en el servicio para responder a las solicitudes HTTP.
+📡 Definición del endpoint GET
+
+
+
+TypeScript
+@Get()
+getHello(): string {
+  return this.appService.getHello();
+}
+
+El decorador @Get() define un endpoint HTTP GET en la ruta raíz (/).
+El método getHello() se ejecuta cuando se hace una solicitud GET a /.
+Este método llama a getHello() del servicio AppService y retorna su resultado.
+🧠 Resumen funcional
+Este controlador es el punto de entrada más básico de una aplicación NestJS. Cuando alguien accede a http://localhost:3000/, se ejecuta el método getHello() que probablemente devuelve un saludo como "Hello World" desde el servicio.
+
+
+

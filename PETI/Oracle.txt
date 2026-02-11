@@ -1,0 +1,28 @@
+Oracle
+
+Estás construyendo un backend con NestJS (@nestjs/core v11.1.1, Node v18.20.8, pnpm, TypeScript).
+
+El backend corre bien, con CORS configurado para conectar con tu frontend React + Vite.
+
+Quieres conectar este backend a una base Oracle usando el cliente instantáneo Oracle Instant Client (versión 23.8).
+
+Ya descargaste y descomprimiste Oracle Instant Client en C:\oracle\instantclient_23_8.
+
+Agregaste esta ruta al Path en las variables de entorno de Windows (sin borrar las otras entradas).
+
+Confirmaste que oci.dll está presente en esa carpeta.
+
+Ejecutaste where oci.dll en PowerShell, pero no mostró resultados.
+
+Te recomendé reiniciar Windows para que tome el Path nuevo.
+
+Quieres probar conectar desde NestJS con el driver oracledb.
+
+
+
+
+
+
+
+
+
