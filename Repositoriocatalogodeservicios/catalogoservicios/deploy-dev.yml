@@ -1,0 +1,88 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fgn-api-docs
+  labels:
+    app: fgn-api-docs
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fgn-api-docs
+  template:
+    metadata:
+      labels:
+        app: fgn-api-docs
+    spec:
+      containers:
+        - name: fgn-api-docs
+          image: image-registry.openshift-image-registry.svc:5000/metro/fgn-api-docs:_._._._._
+          imagePullPolicy: IfNotPresent
+          env:
+            # Variables de ConfigMap
+            - name: PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: fgn-api-docs-config
+                  key: PORT
+            - name: NODE_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: fgn-api-docs-config
+                  key: NODE_ENV
+            - name: TZ
+              valueFrom:
+                configMapKeyRef:
+                  name: fgn-api-docs-config
+                  key: TZ
+            - name: LDAP_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: fgn-api-docs-config
+                  key: LDAP_URL
+            - name: LDAP_BASE_DN
+              valueFrom:
+                configMapKeyRef:
+                  name: fgn-api-docs-config
+                  key: LDAP_BASE_DN
+            - name: JWT_EXPIRES_IN
+              valueFrom:
+                configMapKeyRef:
+                  name: fgn-api-docs-config
+                  key: JWT_EXPIRES_IN
+            
+            #  variables de Secret
+            - name: LDAP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: fgn-api-docs-secrets
+                  key: LDAP_USERNAME
+            - name: LDAP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fgn-api-docs-secrets
+                  key: LDAP_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: fgn-api-docs-secrets
+                  key: JWT_SECRET
+          ports:
+            - containerPort: 3157
+              protocol: TCP
+          resources:
+            limits:
+              cpu: 500m
+              memory: 1000Mi
+            requests:
+              memory: 800Mi
+              cpu: 50m
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+status: {}

@@ -1,0 +1,11 @@
+# Excluir programas y herramientas pesadas
+sqldeveloper/
+jdk/
+netbeans/
+*.exe
+*.dll
+*.jar
+*.plb
+*.zip
+*.rar
+*.iso

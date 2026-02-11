@@ -1,0 +1,17 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: fgn-api-docs
+  namespace: metro
+  labels:
+    app: fgn-api-docs
+spec:
+  host: fgn-api-docs.apps.dev.ocp.fiscalia.col
+  path: /
+  to:
+    kind: Service
+    name: fgn-api-docs
+    weight: 100
+  port:
+    targetPort: 3157
+  wildcardPolicy: None
